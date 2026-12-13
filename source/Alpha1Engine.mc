@@ -71,6 +71,9 @@ class Alpha1Engine {
     // pair flag here and the low-HR one from the member _lowHr (set from
     // LOWHR_ENABLED), which only the unit tests may change.
     static const PAIR_ENABLED = true;
+    // 4.4.1 mirrored long-short pair (a late beat followed by its
+    // compensating short one: R-peak detection jitter).
+    static const PAIR_LS_ENABLED = true;
     static const TAU_DIP = 0.08f;
     static const LOWHR_ENABLED = false;
     static const M_LOW = 600.0f;
@@ -377,11 +380,15 @@ class Alpha1Engine {
         var mlo = (1.0f - tm) * m;
         var mhi = (1.0f + tm) * m;
         // 4.4.1 compensated pair: a dip below the normal band followed by a
-        // rise above it whose mean keeps the period is one ectopic pair.
+        // rise above it (or the mirror: a rise followed by a dip) whose mean
+        // keeps the period is one ectopic pair.
         if (PAIR_ENABLED && _pendN >= 2) {
             var td = seeded ? TAU_SEED : clampTol(tb, TAU_DIP);
             var r1 = pend[1];
-            if (r0 < (1.0f - td) * m && r1 > (1.0f + td) * m) {
+            var shortLong = (r0 < (1.0f - td) * m && r1 > (1.0f + td) * m);
+            var longShort = (PAIR_LS_ENABLED && r0 > (1.0f + td) * m
+                && r1 < (1.0f - td) * m);
+            if (shortLong || longShort) {
                 var pv = (r0 + r1) / 2.0f;
                 if (pv >= mlo && pv <= mhi) {
                     accept(2, pv, 2, BeatFlag.ECTOPIC);

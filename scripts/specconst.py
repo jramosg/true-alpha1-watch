@@ -8,7 +8,7 @@ constants() -> {NAME: (kind, value, hex)} with kind "int" or "float", value
 the number from the table and hex the float32 bit pattern (8 hex digits,
 taken from the table when it gives one, else computed from the decimal).
 flags() -> {NAME: bool} for the on/off switches of the same table
-(`true` / `false` instead of a number: PAIR_ENABLED, LOWHR_ENABLED,
+(`true` / `false` instead of a number: PAIR_ENABLED, PAIR_LS_ENABLED, LOWHR_ENABLED,
 SOFT_GAP_ENABLED). An integer may be written in hex (JUNC = `0x80`).
 weights() -> [(n, value, hex, sxx, half)] for the W table.
 """

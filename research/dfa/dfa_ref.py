@@ -291,6 +291,7 @@ class Params:
         # study_ectopic.py / study_lowhr.py
         self.PAIR_ON = True      # compensated short-long pair rule (adopted)
         self.TAU_DIP = 0.08      # floor of the dip tolerance of the pair rule
+        self.PAIR_LS_ON = True   # mirrored long-short pair (R-peak jitter)
         self.LOW_ON = False      # open TAU_MIN gradually at low heart rate
                                  # (implemented, DISABLED: see REPORT 5.8)
         self.M_LOW = 600.0       # ms: floor starts to open above this median
@@ -412,12 +413,16 @@ class Corrector:
         tm = self._tol(m, p.TAU_MATCH_MIN)
         mlo, mhi = m * (1.0 - tm), m * (1.0 + tm)
         if p.PAIR_ON and len(self.pend) >= 2:
-            # compensated short-long pair: both beats outside the dip
+            # compensated pair, short-long (premature beat) or long-short
+            # (late beat, R-peak jitter): both beats outside the dip
             # tolerance in opposite directions and their mean is a normal
             # beat -> ECTOPIC pair (even when each beat is within t)
             td = self._tol(m, p.TAU_DIP)
             r1 = self.pend[1][0]
-            if r0 < m * (1.0 - td) and r1 > m * (1.0 + td):
+            sl = r0 < m * (1.0 - td) and r1 > m * (1.0 + td)
+            ls = (p.PAIR_LS_ON and r0 > m * (1.0 + td) and
+                  r1 < m * (1.0 - td))
+            if sl or ls:
                 v = (r0 + r1) / 2
                 if mlo <= v <= mhi:
                     self._book_recon(F_ECTOPIC, [v, v])

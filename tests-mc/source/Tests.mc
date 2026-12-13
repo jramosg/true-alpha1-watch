@@ -394,6 +394,7 @@ function t_pair_rule_mild_ectopic(logger as Test.Logger) as Boolean {
     var f = [-1, -1] as Array<Number>;
     var e = new Alpha1Engine();
     t.num("PAIR_ENABLED", Alpha1Engine.PAIR_ENABLED ? 1 : 0, 1);
+    t.num("PAIR_LS_ENABLED", Alpha1Engine.PAIR_LS_ENABLED ? 1 : 0, 1);
 
     feedAround(e, 800.0f, 700.0f, 900.0f, f);
     t.num("700,900: first", f[0], BeatFlag.ECTOPIC);
@@ -426,12 +427,29 @@ function t_pair_rule_mild_ectopic(logger as Test.Logger) as Boolean {
     t.num("700,1000: first", f[0], BeatFlag.OK);
     t.num("700,1000: second", f[1], BeatFlag.OUTLIER);
 
-    // Rise before dip is not the rule (the sums rule does not take it either
-    // here: both beats are normal).
+    // Rise before dip (a late beat and its compensation, R-peak jitter) is
+    // the mirrored rule: the same ectopic pair, mean 800.
     e.reset();
     feedAround(e, 800.0f, 900.0f, 700.0f, f);
-    t.num("900,700: first", f[0], BeatFlag.OK);
-    t.num("900,700: second", f[1], BeatFlag.OK);
+    t.num("900,700: first", f[0], BeatFlag.ECTOPIC);
+    t.num("900,700: second", f[1], BeatFlag.ECTOPIC);
+    at = e.correctedCount() - 1 - 30;
+    t.flt("900,700: corrected first", e.correctedBack(at),
+          Harness.hex32(800.0f));
+
+    // Mirrored pair not deep enough (840 is below the dip band edge 864).
+    e.reset();
+    feedAround(e, 800.0f, 840.0f, 760.0f, f);
+    t.num("840,760: first", f[0], BeatFlag.OK);
+    t.num("840,760: second", f[1], BeatFlag.OK);
+
+    // Mirrored pair that does not keep the period (mean 850, outside the
+    // 4 % match band): the pair rule is silent; the sums rule takes the
+    // beats three at a time, as it does with the rule off (dfa_f32.py).
+    e.reset();
+    feedAround(e, 800.0f, 1000.0f, 700.0f, f);
+    t.num("1000,700: first", f[0], BeatFlag.ECTOPIC);
+    t.num("1000,700: second", f[1], BeatFlag.ECTOPIC);
     return t.report("pair_rule_mild_ectopic", logger);
 }
 

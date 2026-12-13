@@ -1,0 +1,34 @@
+# Long-short pair rule (R-peak jitter) study
+
+### Clean windows: false-alarm budget (rule off vs on)
+|  | windows | % shown | FA / 1000 clean | RMSE vs clean (shown) |
+|---:|---:|---:|---:|---:|
+| dev off | 1200 | 100.0 | 0.17 | 0.0031 |
+| dev on | 1200 | 100.0 | 0.27 | 0.0039 |
+| dev delta |  | +0.0 | +0.10 |  |
+| held off | 1200 | 97.8 | 2.35 | 0.0130 |
+| held on | 1200 | 97.6 | 2.67 | 0.0134 |
+| held delta |  | -0.2 | +0.32 |  |
+| regular off | 1200 | 100.0 | 0.00 | 0.0000 |
+| regular on | 1200 | 100.0 | 0.00 | 0.0000 |
+| regular delta |  | +0.0 | +0.00 |  |
+
+budget (dFA <= +0.5, d shown >= -0.5 pp): MET
+
+### Benefit: late pairs injected (lateness U(0.08, 0.16))
+|  | windows | % shown | bias vs clean (shown) | RMSE vs clean (shown) | |err|>0.1 (shown) | FA / 1000 clean | sensitivity % | mean art % | silent failures |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| held 1% off | 400 | 96.2 | -0.058 | 0.127 | 79 | 4.02 | 32.3 | 0.72 | 79 |
+| held 1% on | 400 | 95.5 | -0.009 | 0.048 | 14 | 3.23 | 73.1 | 1.08 | 14 |
+| held 2% off | 400 | 93.2 | -0.086 | 0.143 | 109 | 5.35 | 31.8 | 1.24 | 109 |
+| held 2% on | 400 | 89.8 | -0.019 | 0.049 | 21 | 3.69 | 72.6 | 1.90 | 21 |
+| held 3% off | 400 | 84.8 | -0.116 | 0.173 | 146 | 7.38 | 32.2 | 1.76 | 146 |
+| held 3% on | 400 | 67.2 | -0.029 | 0.054 | 24 | 4.16 | 74.6 | 2.71 | 24 |
+| regular 1% off | 400 | 100.0 | -0.225 | 0.305 | 277 | 0.84 | 17.4 | 0.26 | 277 |
+| regular 1% on | 400 | 100.0 | -0.021 | 0.075 | 33 | 0.00 | 90.9 | 0.84 | 33 |
+| regular 2% off | 400 | 99.5 | -0.348 | 0.411 | 356 | 1.88 | 17.2 | 0.57 | 356 |
+| regular 2% on | 400 | 95.5 | -0.037 | 0.105 | 51 | 0.00 | 92.0 | 1.88 | 51 |
+| regular 3% off | 400 | 98.0 | -0.396 | 0.451 | 372 | 2.56 | 18.3 | 0.81 | 372 |
+| regular 3% on | 400 | 57.5 | -0.065 | 0.134 | 58 | 0.02 | 91.1 | 2.82 | 58 |
+
+ADOPTED: PAIR_LS_ON=True
