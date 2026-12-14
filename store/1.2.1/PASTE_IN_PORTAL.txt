@@ -80,18 +80,18 @@ REQUISITOS Y LAB WEB
 • Calentamiento: ~2 min para la primera ventana de 120 s. Ajustado para FC 100–195 lpm.
 • Lab web (beta gratuita): analiza el .fit, Índice de Preparación Autonómica de 5 pilares, umbrales HRVT1/HRVT2 en lpm y vatios (IC 95%), deriva, potencia normalizada, vueltas y tendencias en https://truealpha1.jonramos.dev
 
-##### WHAT'S NEW (English) (571 chars) #####
+##### WHAT'S NEW (English) (575 chars) #####
 
 Version 1.2.1 — Artifact fix
 
-• Fixes a strap timing glitch: a beat detected late followed by a short one (for example 474 and 377 ms in a 425 ms rhythm) could pull α1 down to about 0.3 for two minutes and count that time as above HRVT2. The artifact corrector now repairs this long-short pair the same way it already repaired a premature beat and its pause. On the run where it showed up, α1 in that stretch went from 0.29–0.58 to 0.58–0.94.
-• Checked on 11 real activities (about 95,000 beats): the new rule only fires on that glitch. Your other readings stay the same.
+• Fixes a strap timing glitch: a beat detected late followed by a short one (for example 475 and 378 ms in a 425 ms rhythm) could pull α1 down to about 0.3 for two minutes and count that time as above HRVT2. The artifact corrector now repairs this long-short pair the same way it already repaired a premature beat and its pause. On the run where it showed up, α1 in that stretch went from 0.29–0.58 to 0.58–0.94.
+• Checked on 11 real activities (about 95,000 beats): the new rule only fired on that glitch and left every other reading unchanged.
 
-##### WHAT'S NEW (Spanish) (588 chars) #####
+##### WHAT'S NEW (Spanish) (598 chars) #####
 
 Versión 1.2.1 — Corrección de artefactos
 
-• Corrige un fallo de la banda: un latido detectado tarde seguido de uno corto (por ejemplo 474 y 377 ms en un ritmo de 425 ms) podía bajar α1 a unos 0,3 durante dos minutos y contar ese tiempo como por encima de HRVT2. El corrector de artefactos repara ahora ese par largo-corto igual que ya reparaba un latido prematuro y su pausa. En la carrera donde apareció, α1 en ese tramo pasó de 0,29–0,58 a 0,58–0,94.
-• Comprobado en 11 actividades reales (unos 95.000 latidos): la regla nueva solo actúa sobre ese fallo. El resto de lecturas no cambia.
+• Corrige un fallo de la banda: un latido detectado tarde seguido de uno corto (por ejemplo, 475 y 378 ms en un ritmo de 425 ms) podía bajar α1 hasta cerca de 0,3 durante dos minutos y contar ese tiempo como por encima de HRVT2. El corrector de artefactos repara ahora ese par largo-corto igual que ya reparaba un latido prematuro y su pausa. En la carrera donde apareció, α1 en ese tramo pasó de 0,29–0,58 a 0,58–0,94.
+• Comprobado en 11 actividades reales (unos 95.000 latidos): la regla nueva solo actuó sobre ese fallo y no cambió ninguna otra lectura.
 
 ##### END #####

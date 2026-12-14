@@ -1,4 +1,4 @@
 Versión 1.2.1 — Corrección de artefactos
 
-• Corrige un fallo de la banda: un latido detectado tarde seguido de uno corto (por ejemplo 474 y 377 ms en un ritmo de 425 ms) podía bajar α1 a unos 0,3 durante dos minutos y contar ese tiempo como por encima de HRVT2. El corrector de artefactos repara ahora ese par largo-corto igual que ya reparaba un latido prematuro y su pausa. En la carrera donde apareció, α1 en ese tramo pasó de 0,29–0,58 a 0,58–0,94.
-• Comprobado en 11 actividades reales (unos 95.000 latidos): la regla nueva solo actúa sobre ese fallo. El resto de lecturas no cambia.
+• Corrige un fallo de la banda: un latido detectado tarde seguido de uno corto (por ejemplo, 475 y 378 ms en un ritmo de 425 ms) podía bajar α1 hasta cerca de 0,3 durante dos minutos y contar ese tiempo como por encima de HRVT2. El corrector de artefactos repara ahora ese par largo-corto igual que ya reparaba un latido prematuro y su pausa. En la carrera donde apareció, α1 en ese tramo pasó de 0,29–0,58 a 0,58–0,94.
+• Comprobado en 11 actividades reales (unos 95.000 latidos): la regla nueva solo actuó sobre ese fallo y no cambió ninguna otra lectura.
