@@ -445,11 +445,23 @@ function t_pair_rule_mild_ectopic(logger as Test.Logger) as Boolean {
 
     // Mirrored pair that does not keep the period (mean 850, outside the
     // 4 % match band): the pair rule is silent; the sums rule takes the
-    // beats three at a time, as it does with the rule off (dfa_f32.py).
+    // beats four at a time (3300 / 4 = 825; three give 833.3, above the
+    // 832 band edge), as it does with the rule off (dfa_f32.py).
     e.reset();
     feedAround(e, 800.0f, 1000.0f, 700.0f, f);
     t.num("1000,700: first", f[0], BeatFlag.ECTOPIC);
     t.num("1000,700: second", f[1], BeatFlag.ECTOPIC);
+    at = e.correctedCount() - 1 - 30;
+    t.flt("1000,700: corrected first", e.correctedBack(at),
+          Harness.hex32(825.0f));
+
+    // Rise and dip in the bands but mean 750, below the match band: the
+    // pair rule must stay silent. 900 is a normal beat and 600 an outlier;
+    // without the match check both would become an ectopic pair of 750.
+    e.reset();
+    feedAround(e, 800.0f, 900.0f, 600.0f, f);
+    t.num("900,600: first", f[0], BeatFlag.OK);
+    t.num("900,600: second", f[1], BeatFlag.OUTLIER);
     return t.report("pair_rule_mild_ectopic", logger);
 }
 

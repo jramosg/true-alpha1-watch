@@ -212,7 +212,7 @@ Handheld GPS units are out of scope. The Edge targets are listed above.
   short-long pair rule (83 % sensitivity on held-out synthetic series), and a
   late beat followed by its compensating short one (R-peak detection jitter)
   by the mirrored long-short rule; below about 8 % they are not detected.
-  Before the mirrored rule, two such pairs in a very regular RR (SD of a few
+  Before the mirrored rule, one such pair in a very regular RR (SD of a few
   ms) could drag alpha1 from ~0.8 to ~0.3 for two minutes. Sharp HR changes inflate alpha1 for ~2 min
   (flagged with `~`, not corrected). The optional opening of the tolerance
   floor at low heart rate is implemented but off (`LOWHR_ENABLED = false`,

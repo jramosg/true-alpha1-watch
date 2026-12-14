@@ -12,9 +12,12 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
   the pair rule of SPEC 4.4.1 only looked at the short-long direction, so the
   window counted 100 s as "below VT2" at 138 bpm. SPEC 4.4.1 now has the
   mirrored long-short rule (`PAIR_LS_ENABLED = true`, no new constant, same
-  `td` and mean test). Repairing those two pairs takes alpha1 from 0.31-0.39 to
-  0.75-0.82. False-alarm budget met (+0.10 / +0.32 / 0.00 flags per 1000 clean
-  beats), see `research/dfa/REPORT.md` 5.11 and `results/jitter.txt`. Only
+  `td` and mean test). On that run alpha1 in the failing stretch goes from
+  0.29-0.58 to 0.58-0.94, and the time below 0.5 from 100 s to 0 s. False-alarm
+  budget met (+0.10 / +0.32 / 0.00 flags per 1000 clean beats; +0.36 in the
+  fresh `study_artifacts.py` held-out run), and on 11 real activities (~95 000
+  beats) the rule fires only on that pair; see `research/dfa/REPORT.md` 5.11,
+  `results/jitter.txt` and `results/artifacts.txt`. Only
   vector 12 changes; 27 of 28 vectors, and the clean series, stay bit-identical.
   Ported to `Alpha1Engine.mc` (`t_pair_rule_mild_ectopic` extended, 64/64 on
   `fenix7pro`). Sessions recorded by earlier builds keep the alpha1 they wrote;

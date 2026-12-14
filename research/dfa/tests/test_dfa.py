@@ -403,7 +403,7 @@ def t_pair_rule_long_short():
         rr, truth = _late_series(0.12, [42])
         q = _f32_run(rr, True, False)
         vals = np.array([float(v) for v, _ in q.out_log])
-        exp = float(np.float32(np.float32(rr[42] + rr[43]) / np.float32(2.0)))
+        exp = float((np.float32(rr[42]) + np.float32(rr[43])) / np.float32(2.0))
         check(vals[42] == exp and vals[43] == exp,
               "long-short rule replaces both beats by their mean "
               "(f32 bit-exact)")
