@@ -5,6 +5,25 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## [Unreleased]
 
+### Fixed
+- The BLE receiver could stop searching for good: `pairDevice()` refusing a
+  strap still paired from a dropped link, a connection that never completed,
+  a scan the watch refused (no `onScanStateChange`), and a failed HR profile
+  registration (which also stopped the receiver until the next restart) each
+  left the radio idle. Mid-activity this meant no RR until the 10 s
+  maintenance pass restarted a dead receiver, and not at all when the
+  receiver still counted as running. The receiver is now the same phase
+  machine as TrueHRV's (scan, connect, enable, stream, reconnect) with
+  `tick()` as its watchdog, called every second from
+  `SensorManager.tick()`. A dropped strap gets 8 s to reconnect by itself
+  before it is unpaired and searched again; a strap that stays connected but
+  sends nothing for 10 s is dropped and searched again (with a gap in the
+  queue, as any reconnection). Without a saved strap, a device that sends the
+  HR service only in its raw advertising data, or has a heart-rate-sensor
+  name (Rhythm, TICKR, HRM, Polar H…), is also tried, after 4 s without one
+  that advertises the service; a saved strap stays strict. 67/67 Monkey C
+  tests on `fenix7pro` and `fenix6pro` (3 new, `tests-mc/source/BleScanTests.mc`).
+
 ## [1.2.1] - 2026-12-14
 
 ### Fixed
