@@ -17,8 +17,8 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
   `tick()` as its watchdog, called every second from
   `SensorManager.tick()`. A dropped strap gets 8 s to reconnect by itself
   before it is unpaired and searched again; a strap that stays connected but
-  sends nothing for 10 s is dropped and searched again (with a gap in the
-  queue, as any reconnection). Without a saved strap, a device that sends the
+  sends nothing is asked again for notifications after 12 s and dropped and
+  searched again after 30 s (with a gap in the queue, as any reconnection). Without a saved strap, a device that sends the
   HR service only in its raw advertising data, or has a heart-rate-sensor
   name (Rhythm, TICKR, HRM, Polar H…), is also tried, after 4 s without one
   that advertises the service; a saved strap stays strict. 67/67 Monkey C
