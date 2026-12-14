@@ -118,6 +118,11 @@ class SensorManager {
             return;
         }
         _ticks += 1;
+        var ble = _ble;
+        if (ble != null) {
+            // The receiver's watchdog: retries and time limits.
+            ble.tick();
+        }
         if (_radios && _ticks % MAINTAIN_EVERY_S == 0) {
             openReceivers();
         }
