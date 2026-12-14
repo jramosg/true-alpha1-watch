@@ -107,6 +107,12 @@ module Settings {
             if (v instanceof Number) {
                 return v;
             }
+            if (v instanceof String) {
+                var n = v.toNumber();
+                if (n != null) {
+                    return n;
+                }
+            }
         } catch (ex) {
         }
         return fallback;

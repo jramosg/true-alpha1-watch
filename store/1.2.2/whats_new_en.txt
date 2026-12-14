@@ -1,0 +1,4 @@
+Version 1.2.2 — BLE reliability and Last used fix
+
+• Fixes BLE: Last used failing on straps such as the Polar H10 when scan packets omit the name, put it only in raw advertising data, or advertise a shortened name while saving the full GAP name. Last used now parses raw advertising names, verifies shortened or unnamed HR advertisers against the connected device name after 4 s, and only saves the last BLE strap once a real RR interval arrives.
+• Adds a watchdog and recovery state machine to the BLE receiver so refused pairings, stalled connections, dropped links, or quiet straps automatically retry and rescan instead of leaving the radio idle.

@@ -41,6 +41,7 @@ class SensorManager {
     private var _gotBeat as Boolean = false;
     // The BLE strap sends no RR: do not reconnect to it until start().
     private var _bleNoRr as Boolean = false;
+    private var _savedBleThisRun as Boolean = false;
     private var _battery as Number = -1;
 
     public function initialize(queue as RrQueue, cfg as SettingsData) {
@@ -66,6 +67,7 @@ class SensorManager {
         _battery = -1;
         _gotBeat = false;
         _bleNoRr = false;
+        _savedBleThisRun = false;
         _status = StrapStatus.SEARCHING;
         _running = true;
         _radios = radios;
@@ -224,9 +226,6 @@ class SensorManager {
         }
         if (_locked == 0 || _locked == 2) {
             _status = StrapStatus.CONNECTED;
-            if (!label.equals("BLE HRM")) {
-                Settings.setLastBle(label);
-            }
         }
     }
 
@@ -255,6 +254,16 @@ class SensorManager {
     public function onBleBeat(hrBpm as Number, rrMs as Float) as Void {
         if (_running && acceptBeat(2, rrMs)) {
             storeHr(hrBpm);
+            if (!_savedBleThisRun) {
+                var b = _ble;
+                if (b != null) {
+                    var label = b.getDeviceName();
+                    if (!label.equals("BLE HRM")) {
+                        Settings.setLastBle(label);
+                        _savedBleThisRun = true;
+                    }
+                }
+            }
         }
     }
 

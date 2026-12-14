@@ -3,7 +3,7 @@
 TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.2] - 2026-12-14
 
 ### Fixed
 - The BLE receiver could stop searching for good: `pairDevice()` refusing a
@@ -23,6 +23,18 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
   name (Rhythm, TICKR, HRM, Polar H…), is also tried, after 4 s without one
   that advertises the service; a saved strap stays strict. 67/67 Monkey C
   tests on `fenix7pro` and `fenix6pro` (3 new, `tests-mc/source/BleScanTests.mc`).
+- Fixed `BLE: Last used` (`bleSelect = 1`) failing to match straps whose scan
+  packets omit the name, put it only in raw advertising data (`0x08`/`0x09`),
+  or advertise a shortened prefix while the GAP service (`Device.getName()`)
+  saves the full serial name (such as Polar H10 alongside a second BLE
+  connection): `BleHrmReceiver` now parses raw `0x08`/`0x09` local names, cleans
+  trailing NULs/whitespace, verifies shortened-prefix or unnamed HR
+  advertisers against `Device.getName()` after connecting (after the 4 s grace
+  period), and refreshes late-arriving GAP names during early streaming;
+  `SensorManager` saves `lastBle` only after a real RR beat arrives (so non-RR
+  devices cannot overwrite it); and `Settings.number()` also accepts
+  stringified integer list settings. 70/70 Monkey C tests on `fenix7pro` and
+  `fenix6pro` (3 new in `tests-mc/source/BleScanTests.mc`).
 
 ## [1.2.1] - 2026-12-14
 
