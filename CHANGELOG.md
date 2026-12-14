@@ -5,6 +5,8 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
 ### Fixed
 - DFA alpha1 collapsed to ~0.3 for ~2 minutes when the strap's R-peak detection
   placed a beat late and the next one short (e.g. `424, 475, 378, 427` ms) in a
