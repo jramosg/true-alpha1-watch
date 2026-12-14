@@ -31,6 +31,7 @@ TAU_WIDE = f32(0.30)
 # strong-RSA harmonic-lock test; REPORT.md section 5.8). The switches exist
 # for the studies and the tests.
 PAIR_ENABLED = True              # compensated short-long pair rule
+PAIR_LS_ENABLED = True           # mirrored long-short pair (R-peak jitter)
 LOWHR_ENABLED = False            # TAU_MIN opens gradually at low heart rate
 TAU_DIP = f32(0.08)              # floor of the dip tolerance (pair rule)
 M_LOW = f32(600.0)               # ms: floor starts to open above this m
@@ -262,7 +263,10 @@ class Alpha1F32:
         if PAIR_ENABLED and self.pend_n >= 2:
             td = self._tolerance(vals, m, TAU_DIP)
             r1 = self.pend[1]
-            if r0 < f32(f32(one - td) * m) and r1 > f32(f32(one + td) * m):
+            sl = r0 < f32(f32(one - td) * m) and r1 > f32(f32(one + td) * m)
+            ls = (PAIR_LS_ENABLED and r0 > f32(f32(one + td) * m) and
+                  r1 < f32(f32(one - td) * m))
+            if sl or ls:
                 v = f32(f32(r0 + r1) / f32(2.0))
                 if v >= mlo and v <= mhi:
                     self._accept(2, [v, v], ECTOPIC)

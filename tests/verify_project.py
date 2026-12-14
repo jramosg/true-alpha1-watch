@@ -612,7 +612,8 @@ def check_engine():
             fail(f"Alpha1Engine.{name} = {consts.get(name)}, SPEC says {str(want).lower()}")
     # The product ships the pair rule ON, the low-HR opening OFF and the short
     # gap ON, as the SPEC says.
-    if specconst.flags() != {"PAIR_ENABLED": True, "LOWHR_ENABLED": False, "SOFT_GAP_ENABLED": True}:
+    if specconst.flags() != {"PAIR_ENABLED": True, "PAIR_LS_ENABLED": True, "LOWHR_ENABLED": False,
+                              "SOFT_GAP_ENABLED": True}:
         fail(f"SPEC switches are {specconst.flags()}: the product must ship the pair rule on, the low-HR opening off "
              "and the soft gap on")
     if not re.search(r"private var _lowHr as Boolean = LOWHR_ENABLED;", src):

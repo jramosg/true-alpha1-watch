@@ -351,6 +351,105 @@ def t_pair_rule():
           "35 % ectopic: output identical with and without the pair rule")
 
 
+def _late_series(p, idx, sd_frac=0.02):
+    """Like _ectopic_series, mirrored: beat i is late by p of itself and
+    beat i+1 compensates (long-short pair, R-peak detection jitter)."""
+    rng = np.random.default_rng(31)
+    rr = G.make_rr(rng, 200, 150.0, 0.75, sd_frac, "steady")
+    rr = np.round(rr / G.TICK_MS) * G.TICK_MS
+    rr = rr.copy()
+    truth = np.zeros(len(rr), bool)
+    for i in idx:
+        s0, s1 = rr[i], rr[i + 1]
+        rr[i] = s0 * (1.0 + p)
+        rr[i + 1] = s1 - s0 * p
+        truth[i:i + 2] = True
+    return rr, truth
+
+
+def t_pair_rule_long_short():
+    """SPEC 4.4.1 mirrored rule (PAIR_LS_ENABLED): a late beat and its
+    compensating short one are one ECTOPIC pair, in f32 and f64. The
+    compensation has to dip below 1 - td of the median too, so the positions
+    are fixed to a stretch of the seeded series where it does (the rule is
+    deliberately silent on shallower compensations)."""
+    idx = [42, 82, 122, 162, 202]
+    old = F.PAIR_LS_ENABLED
+    try:
+        for p in (0.11, 0.12):
+            rr, truth = _late_series(p, idx)
+            F.PAIR_LS_ENABLED = False
+            off32 = np.array(_f32_run(rr, True, False).raw_flags)
+            off64 = D.correct_series(
+                rr, D.Params(PAIR_ON=True, PAIR_LS_ON=False))[2]
+            F.PAIR_LS_ENABLED = True
+            on32 = np.array(_f32_run(rr, True, False).raw_flags)
+            p64 = D.Params(PAIR_ON=True, PAIR_LS_ON=True)
+            on64 = D.correct_series(rr, p64)[2]
+            check(int((off64[truth] != 0).sum()) <= 5 and
+                  int((off32[truth] != 0).sum()) <= 5,
+                  f"long-short rule off: {int(100 * p)} % late pairs at "
+                  f"most half detected ({int((off32[truth] != 0).sum())} of "
+                  f"{int(truth.sum())} beats flagged; the blind spot of the "
+                  "real run)")
+            check(bool(np.all(on64[truth] == D.F_ECTOPIC)) and
+                  int((on64[~truth] != 0).sum()) == 0 and
+                  bool(np.all(on32[truth] == F.ECTOPIC)) and
+                  int((on32[~truth] != 0).sum()) == 0,
+                  f"long-short rule on: all {len(idx)} late pairs "
+                  f"({int(100 * p)} %) flagged ECTOPIC, no false alarms "
+                  "(f32 and f64)")
+        # corrected values: both beats replaced by their mean
+        rr, truth = _late_series(0.12, [42])
+        q = _f32_run(rr, True, False)
+        vals = np.array([float(v) for v, _ in q.out_log])
+        exp = float((np.float32(rr[42]) + np.float32(rr[43])) / np.float32(2.0))
+        check(vals[42] == exp and vals[43] == exp,
+              "long-short rule replaces both beats by their mean "
+              "(f32 bit-exact)")
+        # a late pair that does not keep the period is not this rule's
+        rr, _ = _late_series(0.12, [42])
+        rr[43] = rr[43] - 0.1 * rr[30]
+        F.PAIR_LS_ENABLED = False
+        a = _f32_run(rr, True, False)
+        F.PAIR_LS_ENABLED = True
+        b = _f32_run(rr, True, False)
+        check([hex32(v) for v, _ in a.out_log] ==
+              [hex32(v) for v, _ in b.out_log] and a.raw_flags == b.raw_flags,
+              "late pair that loses the period: output identical with and "
+              "without the long-short rule")
+    finally:
+        F.PAIR_LS_ENABLED = old
+
+
+def t_late_pairs_alpha():
+    """The real-run failure: with a very regular RR (SD ~1 % of RR) two late
+    pairs of 10-12 % inside the window pull alpha1 far below the clean
+    value; the long-short rule brings it back."""
+    rr, truth = _late_series(0.11, [330, 400], sd_frac=0.01)
+    rng = np.random.default_rng(31)
+    clean = G.make_rr(rng, 200, 150.0, 0.75, 0.01, "steady")
+    clean = np.round(clean / G.TICK_MS) * G.TICK_MS
+
+    def win_alpha(vals):
+        x, acc = [], 0.0
+        for v in vals[::-1]:
+            if acc + v > 120000.0:
+                break
+            acc += v
+            x.append(v)
+        return D.dfa_alpha1(np.array(x[::-1]), sp_lambda=500.0)
+
+    a_clean = win_alpha(list(clean))
+    v_off = D.correct_series(rr, D.Params(PAIR_LS_ON=False))[0]
+    v_on = D.correct_series(rr, D.Params(PAIR_LS_ON=True))[0]
+    a_off, a_on = win_alpha(list(v_off)), win_alpha(list(v_on))
+    check(abs(a_on - a_clean) < abs(a_off - a_clean)
+          and abs(a_on - a_clean) < 0.1,
+          f"late pairs: alpha1 clean {a_clean:.3f}, rule off {a_off:.3f}, "
+          f"rule on {a_on:.3f}")
+
+
 def t_lowhr_rule():
     rng = np.random.default_rng(37)
     rr = G.make_rr(rng, 200, 62.0, 0.8, 0.02, "steady",
@@ -612,6 +711,8 @@ def main():
     t_ectopic_enters_ref()
     t_new_rules_clean_identity()
     t_pair_rule()
+    t_pair_rule_long_short()
+    t_late_pairs_alpha()
     t_lowhr_rule()
     t_soft_gap()
     print()

@@ -53,6 +53,7 @@ implementada pero **desactivada** (`REPORT.md`, secciones 5.8 y 5.10: pasa la pr
 | `TAU_MATCH_MIN` | `0.04f` (`0x3d23d70a`) | suelo de tolerancia para reconstrucción por sumas |
 | `TAU_MAX` | `0.30f` (`0x3e99999a`) | techo de ambas tolerancias |
 | `PAIR_ENABLED` | `true` | activa la regla del par compensado corto-largo (4.4.1) |
+| `PAIR_LS_ENABLED` | `true` | activa su espejo largo-corto (latido tardío y su compensación, jitter del detector de pico R; 4.4.1) |
 | `TAU_DIP` | `0.08f` (`0x3da3d70a`) | suelo de la tolerancia de «caída» de esa regla (mismo valor que `TAU_PREV`) |
 | `LOWHR_ENABLED` | **`false`** | apertura del suelo `TAU_MIN` a FC baja (4.4.2): implementada y validada fuera de muestra, **desactivada por defecto** |
 | `SOFT_GAP_ENABLED` | **`true`** | hueco corto (4.6.1): un hueco de hasta `G_SOFT_MS` conserva la ventana; la ventana que contiene la unión se publica con `transitional = true`. Con `false`, todo hueco es el reinicio duro de 4.6 |
@@ -185,7 +186,9 @@ lo = (1.0f - t) * m;          hi = (1.0f + t) * m
 mlo = (1.0f - tm) * m;        mhi = (1.0f + tm) * m
 if (PAIR_ENABLED and pendN >= 2) {                      // par compensado (4.4.1)
     td = tol(m, TAU_DIP);     r1 = pend[1]
-    if (r0 < (1.0f - td) * m and r1 > (1.0f + td) * m) {
+    shortLong = (r0 < (1.0f - td) * m and r1 > (1.0f + td) * m)
+    longShort = (PAIR_LS_ENABLED and r0 > (1.0f + td) * m and r1 < (1.0f - td) * m)
+    if (shortLong or longShort) {
         v = (r0 + r1) / 2.0f
         if (v >= mlo and v <= mhi) { accept(2, v, 2, ECTOPIC); return }
     }
@@ -211,7 +214,7 @@ outlier(m)
 `abs(a - b)` calcula primero la resta en `Float`. Las comparaciones `TAU_PREV * prev` y `TAU_SEED * gm` calculan el
 producto en `Float` y comparan.
 
-### 4.4.1 Par compensado corto-largo (ectópicos leves)
+### 4.4.1 Par compensado corto-largo y largo-corto (ectópicos leves y jitter del pico R)
 
 Resuelve el punto ciego de los ectópicos con prematuridad del 10-15 %, que caen dentro de `TAU_MIN` y pasaban como
 latidos normales. Se evalúa **antes** del test normal, con la misma `m`, `mlo` y `mhi` de `classify()` y sin tocar
@@ -220,7 +223,13 @@ latidos normales. Se evalúa **antes** del test normal, con la misma `m`, `mlo` 
 - `td = tol(m, TAU_DIP)`: misma tolerancia basada en MAD que el test normal (la MAD crece con la variabilidad, así que la
   regla se desactiva sola en series ruidosas) con suelo `TAU_DIP = 0.08`. Mientras `refN < K`, `tol` devuelve `TAU_SEED`
   (0.25): no hay regla efectiva durante la siembra.
-- Se dispara si `r0 < (1.0f - td) * m` **y** `r1 > (1.0f + td) * m` (comparaciones estrictas; `r1 = pend[1]`; requiere
+- Se dispara si `r0 < (1.0f - td) * m` **y** `r1 > (1.0f + td) * m` (par corto-largo, un latido prematuro y su pausa
+  compensatoria), o, con `PAIR_LS_ENABLED`, en el sentido contrario: `r0 > (1.0f + td) * m` **y** `r1 < (1.0f - td) * m`
+  (par largo-corto: un latido que el detector de pico R de la banda marcó tarde y el siguiente, compensado). El segundo
+  caso es el que dejó pasar un par `475, 378` en una carrera real con DE de RR de 4-8 ms: con la serie tan regular un
+  salto de ±45 ms domina el DFA y hundía alpha1 de ~0.8 a ~0.3. La misma tolerancia `td` (MAD) apaga la regla sola en
+  series variables, y la condición de la media (`v` dentro de `[mlo, mhi]`) exige que el par conserve el periodo
+  (comparaciones estrictas; `r1 = pend[1]`; requiere
   `pendN >= 2`, siempre cierto con `addBeat` porque `classify()` solo corre con `pendN >= LOOK + 1`) **y**
   `v = (r0 + r1) / 2.0f` cumple `v >= mlo and v <= mhi` (la pareja conserva el periodo: `|r0 + r1 - 2m| <= tm * 2m`).
 - Efecto: `accept(2, v, 2, ECTOPIC)`: los dos latidos brutos quedan `ECTOPIC`, se emiten dos latidos corregidos de valor `v`
