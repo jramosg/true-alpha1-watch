@@ -24,6 +24,7 @@ class Alpha1Field extends WatchUi.DataField {
     private var _fit as FitFields;
     private var _feed as VerdictFeed = new VerdictFeed();
     private var _st as FieldState = new FieldState();
+    private var _layoutCache as Layouts.LayoutCache? = null;
     private var _bike as BikeMetrics = new BikeMetrics();
     private var _readiness as WarmupReadiness = new WarmupReadiness();
 
@@ -228,11 +229,14 @@ class Alpha1Field extends WatchUi.DataField {
         s.sRdyCalDesc = WatchUi.loadResource(Rez.Strings.AlertRdyCalDesc)
             as String;
         s.statusText = s.sSearching;
+        s.hrBpmText = s.hrText + " " + s.sUnitBpm;
     }
 
     private function applyConfig() as Void {
         _st.vt1 = _cfg.vt1;
         _st.vt2 = _cfg.vt2;
+        _st.updateThresholds();
+        _st.updateZoneLabels();
         _st.bike = resolveBike();
         _readiness.configure(_cfg);
     }
@@ -307,11 +311,30 @@ class Alpha1Field extends WatchUi.DataField {
         debugLog(t0);
     }
 
-    public function onUpdate(dc as Graphics.Dc) as Void {
+    public function onLayout(dc as Graphics.Dc) as Void {
         try {
-            Layouts.draw(dc, _st, getBackgroundColor(), getObscurityFlags());
+            var obs = getObscurityFlags();
+            if (_layoutCache == null) {
+                _layoutCache = new Layouts.LayoutCache(dc, obs);
+            } else {
+                (_layoutCache as Layouts.LayoutCache).update(dc, obs);
+            }
         } catch (ex) {
         }
+    }
+
+    public function onUpdate(dc as Graphics.Dc) as Void {
+        var t0 = drawStart();
+        try {
+            var obs = getObscurityFlags();
+            if (_layoutCache == null) {
+                _layoutCache = new Layouts.LayoutCache(dc, obs);
+            }
+            Layouts.drawWithCache(dc, _st, getBackgroundColor(), obs,
+                                  _layoutCache as Layouts.LayoutCache);
+        } catch (ex) {
+        }
+        drawEnd(t0);
     }
 
     // Moves at most RR_SLOTS queued beats into the engine; the rest waits for
@@ -509,13 +532,21 @@ class Alpha1Field extends WatchUi.DataField {
         st.artifactText = (_engine.getWindowBeats() >= Limits.ART_DISPLAY_MIN)
             ? st.sArtifacts + " " + st.artifactPct.format("%.0f") + "%" : "";
         st.statusText = statusText();
+        st.updateZoneLabels();
 
         var hr = _cfg.hrFromWatch ? 0 : _sensors.getHr();
         if (hr <= 0) {
             var watchHr = info.currentHeartRate;
             hr = (watchHr != null) ? watchHr : 0;
         }
-        st.hrText = (hr > 0) ? hr.toString() : "--";
+        if (hr > 0) {
+            st.hrText = hr.toString();
+            st.hrNumeric = true;
+        } else {
+            st.hrText = "--";
+            st.hrNumeric = false;
+        }
+        st.hrBpmText = st.hrText + " " + st.sUnitBpm;
 
         refreshPace(info);
 
@@ -592,26 +623,33 @@ class Alpha1Field extends WatchUi.DataField {
 
         if (st.hasPower) {
             st.wText = wattsText(_bike.power(_cfg.powerAvgS));
+            st.wNumeric = !st.wText.equals("--");
             st.wCaption = (_cfg.powerAvgS > 1)
                 ? st.sWatt + " " + _cfg.powerAvgS + "s" : st.sWatt;
             st.bikeCardLabels[0] = st.wCaption;
             st.bikeCardVals[0] = st.wText;
-            st.bikeCardColors[0] = st.wText.equals("--") ? 3 : 0;
+            st.bikeCardColors[0] = st.wNumeric ? 0 : 3;
+            st.bikeCardNumeric[0] = st.wNumeric;
 
             st.bikeCardLabels[1] = st.sLabelHr;
             st.bikeCardVals[1] = st.hrText;
-            st.bikeCardColors[1] = st.hrText.equals("--") ? 3 : 0;
+            st.bikeCardColors[1] = st.hrNumeric ? 0 : 3;
+            st.bikeCardNumeric[1] = st.hrNumeric;
 
             var lapWVal = wattsText(_bike.lapPower());
+            var lapWNum = !lapWVal.equals("--");
             st.bikeCardLabels[2] = st.sLap + " " + st.sWatt;
             st.bikeCardVals[2] = lapWVal;
-            st.bikeCardColors[2] = lapWVal.equals("--") ? 3 : 0;
+            st.bikeCardColors[2] = lapWNum ? 0 : 3;
+            st.bikeCardNumeric[2] = lapWNum;
         } else {
             st.wText = st.hrText;
+            st.wNumeric = st.hrNumeric;
             st.wCaption = st.sUnitBpm;
             st.bikeCardLabels[0] = st.sLabelHr;
             st.bikeCardVals[0] = st.hrText;
-            st.bikeCardColors[0] = st.hrText.equals("--") ? 3 : 0;
+            st.bikeCardColors[0] = st.hrNumeric ? 0 : 3;
+            st.bikeCardNumeric[0] = st.hrNumeric;
 
             var spd = speedOf(info);
             var mile = (System.getDeviceSettings().paceUnits
@@ -622,27 +660,33 @@ class Alpha1Field extends WatchUi.DataField {
             st.bikeCardLabels[1] = spdUnit;
             st.bikeCardVals[1] = spdVal;
             st.bikeCardColors[1] = spdVal.equals("--") ? 3 : 0;
+            st.bikeCardNumeric[1] = (spd != null && spd >= 0.0f);
 
             var ls = lapSpeed();
             var lapSpdVal = (ls != null) ? (ls * factor).format("%.1f") : "--";
             st.bikeCardLabels[2] = st.sLap + " " + spdUnit;
             st.bikeCardVals[2] = lapSpdVal;
             st.bikeCardColors[2] = lapSpdVal.equals("--") ? 3 : 0;
+            st.bikeCardNumeric[2] = (ls != null);
         }
 
         st.bikeCardLabels[3] = st.sLap + " " + st.sAlphaShort;
         st.bikeCardVals[3] = lapA1Val;
         st.bikeCardColors[3] = lapA1Color;
+        st.bikeCardNumeric[3] = (st.lapAlpha1 >= 0.0f);
 
         st.bikeCardLabels[4] = st.sAlphaShort + " " + _cfg.alphaAvgMin + "m";
         st.bikeCardVals[4] = alphaOrDash(st.alphaAvg);
         st.bikeCardColors[4] = (st.alphaAvg >= 0.0f) ? 2 : 3;
+        st.bikeCardNumeric[4] = (st.alphaAvg >= 0.0f);
 
         var artVal = (_engine.getWindowBeats() >= Limits.ART_DISPLAY_MIN)
             ? st.artifactPct.format("%.0f") : "--";
+        var artNum = !artVal.equals("--");
         st.bikeCardLabels[5] = st.sArtifacts + " " + st.sUnitPct;
         st.bikeCardVals[5] = artVal;
-        st.bikeCardColors[5] = artVal.equals("--") ? 3 : 4;
+        st.bikeCardColors[5] = artNum ? 4 : 3;
+        st.bikeCardNumeric[5] = artNum;
 
         var bat = _sensors.getBattery();
         var batLow = (bat >= 0 && bat <= 20);
@@ -653,28 +697,35 @@ class Alpha1Field extends WatchUi.DataField {
             st.bikeCardLabels[6] = st.sBattery + " " + st.sUnitPct;
             st.bikeCardVals[6] = bat.toString();
             st.bikeCardColors[6] = 5;
+            st.bikeCardNumeric[6] = true;
         } else if (_readiness.shouldShow(_seconds)) {
+            var rdyCal = _readiness.isCalibrating();
             st.bikeCardLabels[6] = st.sLabelReadiness;
-            st.bikeCardVals[6] = _readiness.isCalibrating()
+            st.bikeCardVals[6] = rdyCal
                 ? st.sRdyCal
                 : (_readiness.getScore() + 0.5f).toNumber().toString();
             st.bikeCardColors[6] = _readiness.colorCode();
+            st.bikeCardNumeric[6] = !rdyCal;
         } else if (showBat) {
             st.bikeCardLabels[6] = st.sBattery + " " + st.sUnitPct;
             st.bikeCardVals[6] = bat.toString();
             st.bikeCardColors[6] = 0;
+            st.bikeCardNumeric[6] = true;
         } else if (cad != null && (cad > 0 || _everCadence)) {
             st.bikeCardLabels[6] = st.sLabelCadence;
             st.bikeCardVals[6] = cad.toString();
             st.bikeCardColors[6] = 0;
+            st.bikeCardNumeric[6] = (cad >= 0);
         } else if (bat >= 0) {
             st.bikeCardLabels[6] = st.sBattery + " " + st.sUnitPct;
             st.bikeCardVals[6] = bat.toString();
             st.bikeCardColors[6] = 0;
+            st.bikeCardNumeric[6] = true;
         } else {
             st.bikeCardLabels[6] = st.sLabelCadence;
             st.bikeCardVals[6] = "--";
             st.bikeCardColors[6] = 3;
+            st.bikeCardNumeric[6] = false;
         }
 
         // Legacy cells array kept in sync for compact fallbacks.
@@ -733,6 +784,7 @@ class Alpha1Field extends WatchUi.DataField {
             st.paceUnit = mile ? st.sUnitMph : st.sUnitKmh;
             st.paceText = (speed != null)
                 ? (speed * (mile ? 2.236936f : 3.6f)).format("%.1f") : "--";
+            st.paceNumeric = (speed != null && speed >= 0.0f);
         } else {
             st.paceUnit = mile ? st.sUnitPaceMi : st.sUnitPaceKm;
             if (speed != null && speed >= 0.3f) {
@@ -741,7 +793,9 @@ class Alpha1Field extends WatchUi.DataField {
             } else {
                 st.paceText = "--:--";
             }
+            st.paceNumeric = false;
         }
+        st.paceFullText = st.paceText + " " + st.paceUnit;
     }
 
     private function flushSession() as Void {
@@ -787,6 +841,9 @@ class Alpha1Field extends WatchUi.DataField {
     (:debug) private var _replay as ReplaySource? = null;
     (:debug) private var _minFree as Number = 0x7FFFFFFF;
     (:debug) private var _maxMs as Number = 0;
+    (:debug) private var _drawCount as Number = 0;
+    (:debug) private var _drawSumMs as Number = 0;
+    (:debug) private var _drawMaxMs as Number = 0;
     // Slowest engine.tick() per phase P0..P9, in ms.
     (:debug) private var _phaseMax as Array<Number> =
         new [Limits.ENGINE_PERIOD] as Array<Number>;
@@ -927,7 +984,32 @@ class Alpha1Field extends WatchUi.DataField {
         return s;
     }
 
-    // One line every 10 s: free heap, its minimum so far, slowest compute().
+    (:debug)
+    private function drawStart() as Number {
+        return System.getTimer();
+    }
+
+    (:release)
+    private function drawStart() as Number {
+        return 0;
+    }
+
+    (:debug)
+    private function drawEnd(t0 as Number) as Void {
+        var ms = System.getTimer() - t0;
+        _drawCount += 1;
+        _drawSumMs += ms;
+        if (ms > _drawMaxMs) {
+            _drawMaxMs = ms;
+        }
+    }
+
+    (:release)
+    private function drawEnd(t0 as Number) as Void {
+    }
+
+    // One line every 10 s: free heap, its minimum so far, slowest compute()
+    // and onUpdate() timing statistics.
     (:debug)
     private function debugLog(t0 as Number) as Void {
         var stats = System.getSystemStats();
@@ -939,9 +1021,14 @@ class Alpha1Field extends WatchUi.DataField {
             _maxMs = ms;
         }
         if (_seconds % 10 == 0) {
+            var drawAvg = (_drawCount > 0)
+                ? (_drawSumMs.toFloat() / _drawCount.toFloat()).format("%.1f")
+                : "0.0";
             System.println("A1DBG s=" + _seconds + " free=" + stats.freeMemory
                 + " minfree=" + _minFree + " used=" + stats.usedMemory
                 + " total=" + stats.totalMemory + " maxms=" + _maxMs
+                + " drawavg=" + drawAvg + " drawmax=" + _drawMaxMs
+                + " draws=" + _drawCount
                 + " alpha=" + _st.alphaText + (_st.transitional ? "~" : "")
                 + " art=" + _st.artifactText + " win=" + _engine.getWindowBeats()
                 + " evals=" + _engine.getEvalCount() + " phms=" + phaseTimes()
