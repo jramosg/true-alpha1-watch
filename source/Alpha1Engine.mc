@@ -151,12 +151,14 @@ class Alpha1Engine {
     private var _afterGap as Boolean = false;
     private var _outTotal as Number = 0;
 
-    // Evaluation work arrays: the window, then the factorisation (d, l1) and
-    // the forward solution (u).
+    // Evaluation work arrays: the window, then the factorisation (d, l1, l2)
+    // and the forward solution (u).
     private var _x as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
     private var _d as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
     private var _l1 as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
+    private var _l2 as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
     private var _u as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
+    private var _factN as Number = 0;
 
     // Raw beats with a final verdict, for the FIT arrays.
     private var _clsRr as Array<Float> = new [Limits.ENGINE_OUT] as Array<Float>;
@@ -204,6 +206,7 @@ class Alpha1Engine {
             _x[i] = 0.0f;
             _d[i] = 0.0f;
             _l1[i] = 0.0f;
+            _l2[i] = 0.0f;
             _u[i] = 0.0f;
         }
         for (var i = 0; i < Limits.ENGINE_OUT; i += 1) {
@@ -226,6 +229,7 @@ class Alpha1Engine {
         _totalBeats = 0;
         _lastFlag = BeatFlag.OK;
         _afterGap = false;
+        _factN = 0;
         showNothing();
     }
 
@@ -733,8 +737,12 @@ class Alpha1Engine {
     // backward pass (t is only read two rows on).
     private function factorize() as Void {
         var n = _en;
+        if (_factN == n) {
+            return;
+        }
         var d = _d;
         var l1 = _l1;
+        var l2 = _l2;
         var dm1 = 0.0f;   // d[i-1]
         var dm2 = 0.0f;   // d[i-2]
         var qm1 = 0.0f;   // MU / d[i-1]
@@ -758,15 +766,17 @@ class Alpha1Engine {
             dm2 = dm1;
             dm1 = di;
             qm1 = MU / di;
+            l2[i] = qm1;
             lm1 = li;
         }
+        _factN = n;
     }
 
     private function forwardSolve() as Void {
         var n = _en;
         var x = _x;
-        var d = _d;
         var l1 = _l1;
+        var l2 = _l2;
         var u = _u;
         var um1 = 0.0f;   // u[i-1]
         var um2 = 0.0f;   // u[i-2]
@@ -780,7 +790,7 @@ class Alpha1Engine {
             um1 = ui;
             lm1 = l1[i];
             if (i >= 1) {
-                qm2 = MU / d[i - 1];
+                qm2 = l2[i - 1];
             }
         }
     }
@@ -790,14 +800,14 @@ class Alpha1Engine {
         var x = _x;
         var d = _d;
         var l1 = _l1;
+        var l2 = _l2;
         var u = _u;
         var t1 = 0.0f;   // t[i+1]
         var t2 = 0.0f;   // t[i+2]
         for (var i = n - 1; i >= 0; i -= 1) {
-            var di = d[i];
-            var ti = u[i] / di;
+            var ti = u[i] / d[i];
             ti = ti - (l1[i] * t1);
-            ti = ti - ((MU / di) * t2);
+            ti = ti - (l2[i] * t2);
             x[i] = x[i] - ti;
             t2 = t1;
             t1 = ti;
