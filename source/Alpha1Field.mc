@@ -209,9 +209,6 @@ class Alpha1Field extends WatchUi.DataField {
         s.sAlphaShort = WatchUi.loadResource(Rez.Strings.LabelAlpha1Short)
             as String;
         s.sLabelHr = WatchUi.loadResource(Rez.Strings.LabelHr) as String;
-        s.sLabelSpeed = WatchUi.loadResource(Rez.Strings.LabelSpeedShort)
-            as String;
-        s.sUnitRpm = WatchUi.loadResource(Rez.Strings.UnitRpm) as String;
         s.sUnitPct = WatchUi.loadResource(Rez.Strings.UnitPct) as String;
         s.sLabelCadence = WatchUi.loadResource(Rez.Strings.LabelCadence)
             as String;
@@ -563,10 +560,9 @@ class Alpha1Field extends WatchUi.DataField {
             ? dd / (dt.toFloat() / 1000.0f) : null;
     }
 
-    // The bike set, as the texts the layouts draw (FieldState.cells and
-    // bikeCard*[0..6]): slots 1..7 of the 4x2 cockpit grid after live alpha1
-    // (power/HR, HR/speed, lap power/lap speed, lap alpha1, rolling alpha1,
-    // artifact %, cadence/battery).
+    // The bike set, as the texts the layouts draw (bikeCard*[0..6]): slots 1..7
+    // of the 4x2 cockpit grid after live alpha1 (power/HR, HR/speed, lap
+    // power/lap speed, lap alpha1, rolling alpha1, artifact %, cadence/battery).
     private function refreshBike(info as Activity.Info) as Void {
         var st = _st;
         st.hasPower = _bike.everHadPower();
@@ -676,18 +672,6 @@ class Alpha1Field extends WatchUi.DataField {
             st.bikeCardVals[6] = "--";
             st.bikeCardColors[6] = 3;
         }
-
-        // Legacy cells array kept in sync for compact fallbacks.
-        st.cells[0] = st.wText + " " + (st.hasPower ? st.sWatt : st.sUnitBpm);
-        st.cells[1] = st.sLap + " " + wattsText(_bike.lapPower()) + " "
-            + st.sWatt;
-        st.cells[2] = st.hrText + " " + st.sUnitBpm;
-        st.cells[3] = st.sLap + " " + st.sAlphaShort + " "
-            + alphaOrDash(st.lapAlpha1);
-        st.cells[4] = st.sAlphaShort + " " + _cfg.alphaAvgMin + "m "
-            + alphaOrDash(st.alphaAvg);
-        st.cells[5] = showBat ? st.batteryText
-            : ((st.artifactText.length() > 0) ? st.artifactText : st.batteryText);
     }
 
     // The reason shown instead of the value (alpha1 is "--" then).

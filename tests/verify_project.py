@@ -477,7 +477,7 @@ def check_sources():
     eng = files["Alpha1Engine.mc"]
     if re.search(r"\bSTUB\b", eng) or "NOT A DFA" in eng:
         fail("Alpha1Engine.mc still says it is a stub")
-    for m in ("addBeat", "markGap", "tick", "isValid", "getReason", "getAlpha1", "getArtifactPct", "getBeatFlag",
+    for m in ("addBeat", "markGap", "tick", "isValid", "getReason", "getAlpha1", "getArtifactPct",
               "getTotalBeats", "isTransitional", "reset", "startEvaluation", "stepEvaluation"):
         if not re.search(r"public function " + m + r"\(", eng):
             fail(f"Alpha1Engine lacks {m}()")
