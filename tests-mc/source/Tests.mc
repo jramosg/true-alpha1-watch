@@ -1731,3 +1731,43 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("indoor virtual altitude not hypoxic", r6.isHypoxic() ? 1 : 0, 0);
     return t.report("warmup_readiness_parity", logger);
 }
+
+// Regression test: evaluations pushed on the 10-second ENGINE_PERIOD cadence
+// expire on 10-second boundaries, so refreshing BikeMetrics.alphaAvg() on
+// evaluations and `_seconds % Limits.ENGINE_PERIOD == 0` ticks matches 1 Hz
+// polling across signal gaps and window-size changes.
+(:test)
+function t_bike_alpha_cadence_expiry(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    var b = new BikeMetrics();
+    var winSec = 180; // 3-minute rolling window
+    b.pushAlpha(10, 1.00f);
+    b.pushAlpha(20, 0.90f);
+    b.pushAlpha(30, 0.80f);
+    b.pushAlpha(40, 0.70f);
+
+    // At t = 40..189 (no new evaluations), all 4 entries remain inside 180 s.
+    var avgAt180 = b.alphaAvg(180, winSec);
+    t.near("t=180 keeps all 4", avgAt180, 0.85f, 0.0001f);
+    t.near("t=189 matches t=180", b.alphaAvg(189, winSec), avgAt180, 0.0001f);
+
+    // At t = 190 (next 10 s boundary), the t=10 entry expires (190 - 10 == 180).
+    var avgAt190 = b.alphaAvg(190, winSec);
+    t.near("t=190 expires t=10", avgAt190, 0.80f, 0.0001f);
+    t.near("t=199 matches t=190", b.alphaAvg(199, winSec), avgAt190, 0.0001f);
+
+    // At t = 200, t=20 expires leaving only 2 entries (< ALPHA_WIN_MIN = 3).
+    t.near("t=200 drops below ALPHA_WIN_MIN", b.alphaAvg(200, winSec), -1.0f,
+           0.001f);
+
+    // Changing alphaAvgMin (e.g. 3m -> 1m) immediately recomputes the window.
+    var c = new BikeMetrics();
+    for (var s = 10; s <= 70; s += 10) {
+        c.pushAlpha(s, (s <= 20) ? 1.20f : 0.80f);
+    }
+    t.near("3m window includes all 7", c.alphaAvg(80, 180),
+           (2.40f + 4.00f) / 7.0f, 0.0001f);
+    t.near("1m window excludes t=10,20 at t=80", c.alphaAvg(80, 60), 0.80f,
+           0.0001f);
+    return t.report("bike_alpha_cadence_expiry", logger);
+}
