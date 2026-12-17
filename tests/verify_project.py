@@ -446,6 +446,8 @@ def check_sources():
             fail(f"{name}: Array.add/addAll/remove: use fixed-size buffers")
         if "System.println" in code and name != "Alpha1Field.mc":
             fail(f"{name}: System.println outside the debug log")
+        if "WatchUi.loadResource" in code:
+            fail(f"{name}: WatchUi.loadResource is deprecated; use Application.loadResource")
     ok(f"sources: {len(files)} files balanced, no forbidden APIs, no growing containers")
 
     # Buffers: every `new [N]` is sized from Limits.
