@@ -217,3 +217,37 @@ function t_layouts_render_and_fonts(logger as Test.Logger) as Boolean {
     }
     return t.report("layouts_render_and_fonts", logger);
 }
+
+(:test)
+function t_field_state_no_cells(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    var stBikePwr = makeTestBikeState(true);
+    var stBikeNoPwr = makeTestBikeState(false);
+    var stRun = makeTestBikeState(false);
+    stRun.bike = false;
+    stRun.paceText = "4:35";
+    stRun.paceUnit = "/km";
+    stRun.sUnitPaceKm = "/km";
+    stRun.row2RightText = "Lap 1.02";
+
+    t.num("FieldState has no cells", (stBikePwr has :cells) ? 1 : 0, 0);
+
+    var ds = System.getDeviceSettings();
+    var sw = ds.screenWidth;
+    var sh = ds.screenHeight;
+    var slots = [
+        [sw, sh],
+        [sw, sh / 2],
+        [sw / 2, sh / 5]
+    ] as Array<Array<Number> >;
+    var states = [stBikePwr, stBikeNoPwr, stRun] as Array<FieldState>;
+    for (var i = 0; i < slots.size(); i += 1) {
+        var bmp = makeBmpDc(slots[i][0], slots[i][1]);
+        var dc = bmp.getDc();
+        for (var j = 0; j < states.size(); j += 1) {
+            Layouts.draw(dc, states[j], Graphics.COLOR_BLACK, 0);
+            t.checks += 1;
+        }
+    }
+    return t.report("field_state_no_cells", logger);
+}

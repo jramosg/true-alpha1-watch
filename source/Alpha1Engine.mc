@@ -154,6 +154,7 @@ class Alpha1Engine {
     // Evaluation work arrays: the window, then the factorisation (d, l1) and
     // the forward solution (u).
     private var _x as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
+    private var _factN as Number = 0;
     private var _d as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
     private var _l1 as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
     private var _u as Array<Float> = new [Limits.ENGINE_CAP] as Array<Float>;
@@ -224,6 +225,7 @@ class Alpha1Engine {
         _outTotal = 0;
         _totalBeats = 0;
         _afterGap = false;
+        _factN = 0;
         showNothing();
     }
 
@@ -737,8 +739,23 @@ class Alpha1Engine {
         var qm1 = 0.0f;   // MU / d[i-1]
         var qm2 = 0.0f;   // MU / d[i-2]
         var lm1 = 0.0f;   // l1[i-1]
+        if (n == _factN) {
+            return;
+        }
+        // Only the last two rows depend on the right boundary. Resume
+        // before either boundary, even when the new window is shorter.
         var edge = n - 2;
-        for (var i = 0; i < n; i += 1) {
+        var start = ((n < _factN) ? n : _factN) - 2;
+        if (start >= 2) {
+            dm1 = d[start - 1];
+            dm2 = d[start - 2];
+            qm1 = MU / dm1;
+            qm2 = MU / dm2;
+            lm1 = l1[start - 1];
+        } else {
+            start = 0;
+        }
+        for (var i = start; i < n; i += 1) {
             var a = A_MID;
             var b = B_MID;
             if (i < 2 || i >= edge) {
@@ -757,6 +774,7 @@ class Alpha1Engine {
             qm1 = MU / di;
             lm1 = li;
         }
+        _factN = n;
     }
 
     private function forwardSolve() as Void {
