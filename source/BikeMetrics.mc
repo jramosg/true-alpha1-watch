@@ -30,6 +30,11 @@ class BikeMetrics {
     private var _aHead as Number = 0;
     private var _aCount as Number = 0;
 
+    // A cached mean changes on insert, window change or oldest expiry.
+    private var _avgWindow as Number = -1;
+    private var _avgUntil as Number = 0;
+    private var _avg as Float = -1.0f;
+
     public function initialize() {
         reset();
     }
@@ -48,6 +53,7 @@ class BikeMetrics {
         _everPower = false;
         _aHead = 0;
         _aCount = 0;
+        _avgWindow = -1;
         lapReset();
     }
 
@@ -123,6 +129,7 @@ class BikeMetrics {
 
     // One valid, non-transitional alpha1 evaluation, at second `sec`.
     public function pushAlpha(sec as Number, a as Float) as Void {
+        _avgWindow = -1;
         if (_aCount < Limits.ALPHA_WIN_CAP) {
             var i = (_aHead + _aCount) % Limits.ALPHA_WIN_CAP;
             _aVal[i] = a;
@@ -139,15 +146,22 @@ class BikeMetrics {
     // nowSec, or -1 with fewer than Limits.ALPHA_WIN_MIN of them (a mean of
     // one or two evaluations is just the live value).
     public function alphaAvg(nowSec as Number, windowSec as Number) as Float {
+        if (_avgWindow == windowSec && nowSec < _avgUntil) {
+            return _avg;
+        }
+        _avgWindow = windowSec;
+        _avgUntil = nowSec + windowSec;
         var sum = 0.0f;
         var cnt = 0;
         for (var i = 0; i < _aCount; i += 1) {
             var k = (_aHead + i) % Limits.ALPHA_WIN_CAP;
             if (nowSec - _aSec[k] < windowSec) {
+                if (cnt == 0) { _avgUntil = _aSec[k] + windowSec; }
                 sum += _aVal[k];
                 cnt += 1;
             }
         }
-        return (cnt >= Limits.ALPHA_WIN_MIN) ? sum / cnt.toFloat() : -1.0f;
+        _avg = (cnt >= Limits.ALPHA_WIN_MIN) ? sum / cnt.toFloat() : -1.0f;
+        return _avg;
     }
 }
