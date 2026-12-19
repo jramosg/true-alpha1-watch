@@ -64,10 +64,6 @@ class FieldState {
     public var wText as String = "--";
     // Caption under the large power: "W 3s" ("W" when not averaged).
     public var wCaption as String = "";
-    // Row-major, two per row, in order of priority: power, lap power, heart
-    // rate, lap alpha1, alpha1 of the last N minutes, artifacts / battery.
-    public var cells as Array<String> =
-        ["", "", "", "", "", ""] as Array<String>;
     // 4x2 bike grid cells after live alpha1 (slots 1..7): label, value,
     // color code (0=fg, 1=lapAlpha1 zone, 2=alphaAvg zone, 3=grey,
     // 4=artifact severity, 5=red).
