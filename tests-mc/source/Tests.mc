@@ -1731,3 +1731,69 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("indoor virtual altitude not hypoxic", r6.isHypoxic() ? 1 : 0, 0);
     return t.report("warmup_readiness_parity", logger);
 }
+
+// LDL' factor cache: consecutive evaluations with the same window beat count
+// reuse (_d, _l1). Size changes update the tail and reset clears the cache
+// while preserving bit-exact alpha1 parity with research/dfa/dfa_f32.py.
+// Expected values: vectors 03 (n = 319) and 04 (n = 258).
+(:test)
+function t_factorize_cache_hits_and_misses(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    var ticks3 = Vectors.load(2)["ticks"] as Array<Number>;
+    var ticks4 = Vectors.load(3)["ticks"] as Array<Number>;
+    var e = new Alpha1Engine();
+
+    // First evaluation (cache miss: _factN 0 -> 319).
+    feedTicks(e, ticks3, 0, 331);
+    runEvaluation(e);
+    t.num("miss 319: valid", e.isValid() ? 1 : 0, 1);
+    t.num("miss 319: window", e.getWindowBeats(), 319);
+    t.flt("miss 319: alpha1", e.getAlpha1(), "3f464d3a");
+
+    // Second evaluation with same window beat count on shifted RR data
+    // (cache hit: _factN == 319).
+    feedTicks(e, ticks3, 331, 25);
+    runEvaluation(e);
+    t.num("hit 319: valid", e.isValid() ? 1 : 0, 1);
+    t.num("hit 319: window", e.getWindowBeats(), 319);
+    t.flt("hit 319: alpha1", e.getAlpha1(), "3f653b66");
+
+    // Hard gap preserves _factN = 319; switching to vector 04 changes _en to
+    // 258 (cache miss: 319 -> 258).
+    e.markGap(-1);
+    while (e.clsSize() > 0) {
+        e.clsPop();
+    }
+    feedTicks(e, ticks4, 0, 271);
+    runEvaluation(e);
+    t.num("miss 258: valid", e.isValid() ? 1 : 0, 1);
+    t.num("miss 258: window", e.getWindowBeats(), 258);
+    t.flt("miss 258: alpha1", e.getAlpha1(), "3f5258c0");
+
+    // Consecutive evaluation with equal _en = 258 (cache hit: _factN == 258).
+    feedTicks(e, ticks4, 271, 25);
+    runEvaluation(e);
+    t.num("hit 258: valid", e.isValid() ? 1 : 0, 1);
+    t.num("hit 258: window", e.getWindowBeats(), 258);
+    t.flt("hit 258: alpha1", e.getAlpha1(), "3f64c88a");
+
+    // Growing again must overwrite both old boundary rows.
+    e.markGap(-1);
+    while (e.clsSize() > 0) {
+        e.clsPop();
+    }
+    feedTicks(e, ticks3, 0, 331);
+    runEvaluation(e);
+    t.num("grow 319: window", e.getWindowBeats(), 319);
+    t.flt("grow 319: alpha1", e.getAlpha1(), "3f464d3a");
+
+    // reset() clears _factN = 0; re-evaluating vector 04 still matches bit-for-bit.
+    e.reset();
+    feedTicks(e, ticks4, 0, 271);
+    runEvaluation(e);
+    t.num("post-reset 258: valid", e.isValid() ? 1 : 0, 1);
+    t.num("post-reset 258: window", e.getWindowBeats(), 258);
+    t.flt("post-reset 258: alpha1", e.getAlpha1(), "3f5258c0");
+
+    return t.report("factorize_cache_hits_and_misses", logger);
+}
