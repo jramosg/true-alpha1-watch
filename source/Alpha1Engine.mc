@@ -190,7 +190,6 @@ class Alpha1Engine {
     private var _evalCount as Number = 0;
 
     private var _totalBeats as Number = 0;
-    private var _lastFlag as Number = BeatFlag.OK;
 
     public function initialize() {
         for (var i = 0; i < K; i += 1) {
@@ -225,7 +224,6 @@ class Alpha1Engine {
         _evalCount = 0;
         _outTotal = 0;
         _totalBeats = 0;
-        _lastFlag = BeatFlag.OK;
         _afterGap = false;
         _factN = 0;
         showNothing();
@@ -483,7 +481,6 @@ class Alpha1Engine {
             pend[j - c] = pend[j];
         }
         _pendN -= c;
-        _lastFlag = flag;
     }
 
     private function refPush(v as Float) as Void {
@@ -946,12 +943,6 @@ class Alpha1Engine {
 
     public function getTotalBeats() as Number {
         return _totalBeats;
-    }
-
-    // Verdict of the most recent raw beat that got one (the verdict of a beat
-    // arrives LOOK beats after it).
-    public function getBeatFlag() as Number {
-        return _lastFlag;
     }
 
     // Evaluations completed since reset(), the gated-out ones included.

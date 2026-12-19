@@ -4,8 +4,6 @@
 
         <!-- Field display -->
         <string id="LabelHr">FC</string>
-        <string id="LabelPace">Ritmo</string>
-        <string id="LabelSpeed">Velocidad</string>
         <string id="LabelArtifacts">Art</string>
         <string id="LabelBattery">Bat</string>
         <string id="LabelLap">Vta</string>
@@ -31,10 +29,8 @@
         <string id="UnitKmh">km/h</string>
         <string id="UnitMph">mph</string>
         <string id="UnitWatt">W</string>
-        <string id="UnitRpm">rpm</string>
         <string id="LabelCadence">RPM</string>
         <string id="LabelAlpha1Short">A1</string>
-        <string id="LabelSpeedShort">VEL</string>
         <string id="LabelReadiness">RDY</string>
         <string id="StatusRdyCal">CAL</string>
         <string id="AlertRdyTitle">PREPARACIÓN</string>

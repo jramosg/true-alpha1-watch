@@ -49,8 +49,6 @@ class FieldState {
     public var sWatt as String = "";
     public var sAlphaShort as String = "";
     public var sLabelHr as String = "";
-    public var sLabelSpeed as String = "";
-    public var sUnitRpm as String = "";
     public var sUnitPct as String = "";
     public var sLabelCadence as String = "";
     public var sLabelReadiness as String = "";
