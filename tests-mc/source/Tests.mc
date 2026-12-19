@@ -1733,7 +1733,7 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
 }
 
 // LDL' factor cache: consecutive evaluations with the same window beat count
-// reuse (_d, _l1, _l2), and a window beat count change (or reset) re-factorizes
+// reuse (_d, _l1). Size changes update the tail and reset clears the cache
 // while preserving bit-exact alpha1 parity with research/dfa/dfa_f32.py.
 // Expected values: vectors 03 (n = 319) and 04 (n = 258).
 (:test)
@@ -1777,6 +1777,16 @@ function t_factorize_cache_hits_and_misses(logger as Test.Logger) as Boolean {
     t.num("hit 258: window", e.getWindowBeats(), 258);
     t.flt("hit 258: alpha1", e.getAlpha1(), "3f64c88a");
 
+    // Growing again must overwrite both old boundary rows.
+    e.markGap(-1);
+    while (e.clsSize() > 0) {
+        e.clsPop();
+    }
+    feedTicks(e, ticks3, 0, 331);
+    runEvaluation(e);
+    t.num("grow 319: window", e.getWindowBeats(), 319);
+    t.flt("grow 319: alpha1", e.getAlpha1(), "3f464d3a");
+
     // reset() clears _factN = 0; re-evaluating vector 04 still matches bit-for-bit.
     e.reset();
     feedTicks(e, ticks4, 0, 271);
@@ -1787,4 +1797,3 @@ function t_factorize_cache_hits_and_misses(logger as Test.Logger) as Boolean {
 
     return t.report("factorize_cache_hits_and_misses", logger);
 }
-
