@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -239,49 +240,49 @@ class Alpha1Field extends WatchUi.DataField {
 
     private function loadStrings() as Void {
         var s = _st;
-        s.sBattery = WatchUi.loadResource(Rez.Strings.LabelBattery) as String;
-        s.sArtifacts = WatchUi.loadResource(Rez.Strings.LabelArtifacts)
+        s.sBattery = Application.loadResource(Rez.Strings.LabelBattery) as String;
+        s.sArtifacts = Application.loadResource(Rez.Strings.LabelArtifacts)
             as String;
-        s.sLap = WatchUi.loadResource(Rez.Strings.LabelLap) as String;
-        s.sZoneAer = WatchUi.loadResource(Rez.Strings.ZoneAerobic) as String;
-        s.sZoneTrn = WatchUi.loadResource(Rez.Strings.ZoneTransition) as String;
-        s.sZoneAna = WatchUi.loadResource(Rez.Strings.ZoneAnaerobic) as String;
-        s.sSearching = WatchUi.loadResource(Rez.Strings.StatusSearching)
+        s.sLap = Application.loadResource(Rez.Strings.LabelLap) as String;
+        s.sZoneAer = Application.loadResource(Rez.Strings.ZoneAerobic) as String;
+        s.sZoneTrn = Application.loadResource(Rez.Strings.ZoneTransition) as String;
+        s.sZoneAna = Application.loadResource(Rez.Strings.ZoneAnaerobic) as String;
+        s.sSearching = Application.loadResource(Rez.Strings.StatusSearching)
             as String;
-        s.sNoRr = WatchUi.loadResource(Rez.Strings.StatusNoRr) as String;
-        s.sWarmup = WatchUi.loadResource(Rez.Strings.StatusWarmup) as String;
-        s.sSignal = WatchUi.loadResource(Rez.Strings.StatusSignal) as String;
-        s.sArtifactsHigh = WatchUi.loadResource(Rez.Strings.StatusArtifacts)
+        s.sNoRr = Application.loadResource(Rez.Strings.StatusNoRr) as String;
+        s.sWarmup = Application.loadResource(Rez.Strings.StatusWarmup) as String;
+        s.sSignal = Application.loadResource(Rez.Strings.StatusSignal) as String;
+        s.sArtifactsHigh = Application.loadResource(Rez.Strings.StatusArtifacts)
             as String;
-        s.sGap = WatchUi.loadResource(Rez.Strings.StatusGap) as String;
-        s.sLowHr = WatchUi.loadResource(Rez.Strings.StatusLowHr) as String;
-        s.sFlat = WatchUi.loadResource(Rez.Strings.StatusFlat) as String;
-        s.sUnitBpm = WatchUi.loadResource(Rez.Strings.UnitBpm) as String;
-        s.sUnitPaceKm = WatchUi.loadResource(Rez.Strings.UnitPaceKm) as String;
-        s.sUnitPaceMi = WatchUi.loadResource(Rez.Strings.UnitPaceMi) as String;
-        s.sUnitKmh = WatchUi.loadResource(Rez.Strings.UnitKmh) as String;
-        s.sUnitMph = WatchUi.loadResource(Rez.Strings.UnitMph) as String;
-        s.sWatt = WatchUi.loadResource(Rez.Strings.UnitWatt) as String;
-        s.sAlphaShort = WatchUi.loadResource(Rez.Strings.LabelAlpha1Short)
+        s.sGap = Application.loadResource(Rez.Strings.StatusGap) as String;
+        s.sLowHr = Application.loadResource(Rez.Strings.StatusLowHr) as String;
+        s.sFlat = Application.loadResource(Rez.Strings.StatusFlat) as String;
+        s.sUnitBpm = Application.loadResource(Rez.Strings.UnitBpm) as String;
+        s.sUnitPaceKm = Application.loadResource(Rez.Strings.UnitPaceKm) as String;
+        s.sUnitPaceMi = Application.loadResource(Rez.Strings.UnitPaceMi) as String;
+        s.sUnitKmh = Application.loadResource(Rez.Strings.UnitKmh) as String;
+        s.sUnitMph = Application.loadResource(Rez.Strings.UnitMph) as String;
+        s.sWatt = Application.loadResource(Rez.Strings.UnitWatt) as String;
+        s.sAlphaShort = Application.loadResource(Rez.Strings.LabelAlpha1Short)
             as String;
-        s.sLabelHr = WatchUi.loadResource(Rez.Strings.LabelHr) as String;
-        s.sLabelSpeed = WatchUi.loadResource(Rez.Strings.LabelSpeedShort)
+        s.sLabelHr = Application.loadResource(Rez.Strings.LabelHr) as String;
+        s.sLabelSpeed = Application.loadResource(Rez.Strings.LabelSpeedShort)
             as String;
-        s.sUnitRpm = WatchUi.loadResource(Rez.Strings.UnitRpm) as String;
-        s.sUnitPct = WatchUi.loadResource(Rez.Strings.UnitPct) as String;
-        s.sLabelCadence = WatchUi.loadResource(Rez.Strings.LabelCadence)
+        s.sUnitRpm = Application.loadResource(Rez.Strings.UnitRpm) as String;
+        s.sUnitPct = Application.loadResource(Rez.Strings.UnitPct) as String;
+        s.sLabelCadence = Application.loadResource(Rez.Strings.LabelCadence)
             as String;
-        s.sLabelReadiness = WatchUi.loadResource(Rez.Strings.LabelReadiness)
+        s.sLabelReadiness = Application.loadResource(Rez.Strings.LabelReadiness)
             as String;
-        s.sRdyCal = WatchUi.loadResource(Rez.Strings.StatusRdyCal) as String;
-        s.sRdyTitle = WatchUi.loadResource(Rez.Strings.AlertRdyTitle) as String;
-        s.sRdyPrime = WatchUi.loadResource(Rez.Strings.AlertRdyPrime) as String;
-        s.sRdyReady = WatchUi.loadResource(Rez.Strings.AlertRdyReady) as String;
-        s.sRdyCaution = WatchUi.loadResource(Rez.Strings.AlertRdyCaution)
+        s.sRdyCal = Application.loadResource(Rez.Strings.StatusRdyCal) as String;
+        s.sRdyTitle = Application.loadResource(Rez.Strings.AlertRdyTitle) as String;
+        s.sRdyPrime = Application.loadResource(Rez.Strings.AlertRdyPrime) as String;
+        s.sRdyReady = Application.loadResource(Rez.Strings.AlertRdyReady) as String;
+        s.sRdyCaution = Application.loadResource(Rez.Strings.AlertRdyCaution)
             as String;
-        s.sRdyRecover = WatchUi.loadResource(Rez.Strings.AlertRdyRecover)
+        s.sRdyRecover = Application.loadResource(Rez.Strings.AlertRdyRecover)
             as String;
-        s.sRdyCalDesc = WatchUi.loadResource(Rez.Strings.AlertRdyCalDesc)
+        s.sRdyCalDesc = Application.loadResource(Rez.Strings.AlertRdyCalDesc)
             as String;
         s.statusText = s.sSearching;
     }
