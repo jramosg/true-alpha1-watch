@@ -106,10 +106,10 @@
         <string id="SetReadinessMode">Warm-up readiness check</string>
         <string id="SetReadinessOff">Off</string>
         <string id="SetReadinessAuto">Auto (on-watch baseline)</string>
-        <string id="SetReadinessLab">Lab baseline (manual)</string>
-        <string id="SetWarmupBaseA1">Lab warm-up baseline alpha1 (0 = auto)</string>
-        <string id="SetWarmupBaseHr">Lab warm-up baseline HR (bpm, 0 = auto)</string>
-        <string id="SetWarmupBaseSd">Lab warm-up baseline SD (0 = 0.08)</string>
-        <string id="SetHrVt1Cap">Warm-up HR ceiling / HRVT1 (bpm, 0 = 160)</string>
+        <string id="SetReadinessLab">Lab baseline (upload FIT at truealpha1.jonramos.dev)</string>
+        <string id="SetWarmupBaseA1">Lab warm-up alpha1 (from truealpha1.jonramos.dev, 0 = auto)</string>
+        <string id="SetWarmupBaseHr">Lab warm-up HR (bpm, from truealpha1.jonramos.dev, 0 = auto)</string>
+        <string id="SetWarmupBaseSd">Lab warm-up SD (from truealpha1.jonramos.dev, 0 = 0.08)</string>
+        <string id="SetHrVt1Cap">Lab HRVT1 HR ceiling (bpm, from truealpha1.jonramos.dev, 0 = 160)</string>
     </strings>
 </resources>

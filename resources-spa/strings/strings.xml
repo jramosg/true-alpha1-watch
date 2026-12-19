@@ -106,10 +106,10 @@
         <string id="SetReadinessMode">Preparación en calentamiento</string>
         <string id="SetReadinessOff">Desactivada</string>
         <string id="SetReadinessAuto">Auto (línea base en reloj)</string>
-        <string id="SetReadinessLab">Línea base Lab (manual)</string>
-        <string id="SetWarmupBaseA1">Alfa1 base de calentamiento Lab (0 = auto)</string>
-        <string id="SetWarmupBaseHr">FC base de calentamiento Lab (lpm, 0 = auto)</string>
-        <string id="SetWarmupBaseSd">DE base de calentamiento Lab (0 = 0.08)</string>
-        <string id="SetHrVt1Cap">Techo de FC en calentamiento / HRVT1 (lpm, 0 = 160)</string>
+        <string id="SetReadinessLab">Línea base Lab (sube FIT en truealpha1.jonramos.dev)</string>
+        <string id="SetWarmupBaseA1">Alfa1 base Lab (en truealpha1.jonramos.dev, 0 = auto)</string>
+        <string id="SetWarmupBaseHr">FC base Lab (lpm, en truealpha1.jonramos.dev, 0 = auto)</string>
+        <string id="SetWarmupBaseSd">DE base Lab (en truealpha1.jonramos.dev, 0 = 0.08)</string>
+        <string id="SetHrVt1Cap">Techo FC HRVT1 Lab (lpm, en truealpha1.jonramos.dev, 0 = 160)</string>
     </strings>
 </resources>

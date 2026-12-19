@@ -25,7 +25,8 @@ HOW IT WORKS
 • Dual-radio ANT+ and BLE RR with automatic arbitration.
 • 12 FIT developer fields: per-second α1, artifacts, transitional flag, raw rr_ticks[6] and per-beat rr_flag[6] verdicts, session (including warmup_readiness) and lap metrics. Raw RR needs Data Recording = Every Second.
 
-REQUIREMENTS & WEB LAB
+REQUIREMENTS & TRUE LABS SUITE
 • Chest strap with RR intervals (Polar H10/H9, Garmin HRM-Pro); wrist optical HR cannot be used. If the strap is paired via BLE, unpair it or use ANT+.
 • Warm-up: about 2 minutes for the first 120 s window. Tuned for HR 100–195 bpm.
 • Web Lab (free beta): analyze the .fit, track your full 5-pillar Autonomic Readiness Index, HRVT1/HRVT2 thresholds in bpm and watts (95% CI), fatigue drift, normalized power, lap tables and trends, at https://truealpha1.jonramos.dev
+• TRUE LABS companion — TrueHRV: pair with the TrueHRV Garmin watch app for morning resting HRV and orthostatic readiness (truehrv.jonramos.dev).

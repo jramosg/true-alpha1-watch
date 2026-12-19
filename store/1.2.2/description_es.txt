@@ -25,7 +25,8 @@ CÓMO FUNCIONA
 • Doble radio ANT+ y BLE con arbitraje automático.
 • 12 campos FIT: α1, artefactos, transición, rr_ticks[6] y rr_flag[6] por latido, métricas de sesión (incluido warmup_readiness) y vuelta. El RR crudo requiere Grabación = Cada segundo.
 
-REQUISITOS Y LAB WEB
+REQUISITOS Y SUITE TRUE LABS
 • Banda de pecho con intervalos RR (Polar H10/H9, Garmin HRM-Pro); la FC óptica de muñeca no sirve. Si está emparejada por BLE, desempareja o usa ANT+.
 • Calentamiento: ~2 min para la primera ventana de 120 s. Ajustado para FC 100–195 lpm.
 • Lab web (beta gratuita): analiza el .fit, Índice de Preparación Autonómica de 5 pilares, umbrales HRVT1/HRVT2 en lpm y vatios (IC 95%), deriva, potencia normalizada, vueltas y tendencias en https://truealpha1.jonramos.dev
+• Compañera TRUE LABS — TrueHRV: combínala con la app de reloj TrueHRV para HRV matutina en reposo y test ortostático (truehrv.jonramos.dev).
