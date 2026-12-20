@@ -186,6 +186,43 @@ function t_layout_helpers(logger as Test.Logger) as Boolean {
     t.num("cardInk 5 dark red",
           Layouts.cardInk(st, 5, Graphics.COLOR_WHITE, false),
           Layouts.red(false));
+    t.num("cardInk 6 light green",
+          Layouts.cardInk(st, 6, Graphics.COLOR_BLACK, true),
+          Layouts.green(true));
+    t.num("cardInk 6 dark green",
+          Layouts.cardInk(st, 6, Graphics.COLOR_WHITE, false),
+          Layouts.green(false));
+    t.num("cardInk 7 light blue",
+          Layouts.cardInk(st, 7, Graphics.COLOR_BLACK, true),
+          Layouts.blue(true));
+    t.num("cardInk 7 dark blue",
+          Layouts.cardInk(st, 7, Graphics.COLOR_WHITE, false),
+          Layouts.blue(false));
+    t.num("cardInk 8 light amber",
+          Layouts.cardInk(st, 8, Graphics.COLOR_BLACK, true),
+          Layouts.amber(true));
+    t.num("cardInk 8 dark amber",
+          Layouts.cardInk(st, 8, Graphics.COLOR_WHITE, false),
+          Layouts.amber(false));
+
+    // Compact single-line slot renders statusText without throwing
+    var bmpSmall = makeBmpDc(160, 28);
+    var dcSmall = bmpSmall.getDc();
+    st.valid = false;
+    st.statusText = "Warm-up 75s";
+    Layouts.putAlphaLine(dcSmall, st, false, 80, 14, 150, 26);
+    st.statusText = "";
+    Layouts.putAlphaLine(dcSmall, st, false, 80, 14, 150, 26);
+    t.checks += 1;
+
+    // ReadinessAlert renders safely with long detail text and bezel clamping
+    var ds = System.getDeviceSettings();
+    var bmpAlert = makeBmpDc(ds.screenWidth, ds.screenHeight);
+    var alert = new ReadinessAlert(
+        "PREPARACIÓN", "88", "ÓPTIMO - CALIDAD",
+        "A1 1.04 | 136 lpm | 2150m", Graphics.COLOR_GREEN);
+    alert.onUpdate(bmpAlert.getDc());
+    t.checks += 1;
     return t.report("layout_helpers", logger);
 }
 
