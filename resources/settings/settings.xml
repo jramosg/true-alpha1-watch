@@ -1,100 +1,110 @@
 <resources>
     <settings>
-        <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetModeAuto</listEntry>
-                <listEntry value="1">@Strings.SetModeAnt</listEntry>
-                <listEntry value="2">@Strings.SetModeBle</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.antSelect" title="@Strings.SetAntSelect">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetAntAny</listEntry>
-                <listEntry value="1">@Strings.SetAntLast</listEntry>
-                <listEntry value="2">@Strings.SetAntFixed</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.antDeviceId" title="@Strings.SetAntId">
-            <settingConfig type="numeric" min="0" max="65535"/>
-        </setting>
-        <setting propertyKey="@Properties.bleSelect" title="@Strings.SetBleSelect">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetBleClosest</listEntry>
-                <listEntry value="1">@Strings.SetBleLast</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.vt1" title="@Strings.SetVt1">
-            <settingConfig type="numeric" min="0.40" max="1.20"/>
-        </setting>
-        <setting propertyKey="@Properties.vt2" title="@Strings.SetVt2">
-            <settingConfig type="numeric" min="0.20" max="1.00"/>
-        </setting>
-        <setting propertyKey="@Properties.metricsMode" title="@Strings.SetMetricsMode">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetMetricsAuto</listEntry>
-                <listEntry value="1">@Strings.SetMetricsRun</listEntry>
-                <listEntry value="2">@Strings.SetMetricsBike</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.powerAvgS" title="@Strings.SetPowerAvg">
-            <settingConfig type="list">
-                <listEntry value="1">@Strings.SetSec1</listEntry>
-                <listEntry value="3">@Strings.SetSec3</listEntry>
-                <listEntry value="5">@Strings.SetSec5</listEntry>
-                <listEntry value="10">@Strings.SetSec10</listEntry>
-                <listEntry value="30">@Strings.SetSec30</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.alphaAvgMin" title="@Strings.SetAlphaAvgMin">
-            <settingConfig type="numeric" min="1" max="10"/>
-        </setting>
-        <setting propertyKey="@Properties.readinessMode" title="@Strings.SetReadinessMode">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetReadinessOff</listEntry>
-                <listEntry value="1">@Strings.SetReadinessAuto</listEntry>
-                <listEntry value="2">@Strings.SetReadinessLab</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.warmupBaseA1" title="@Strings.SetWarmupBaseA1">
-            <settingConfig type="numeric" min="0.00" max="1.60"/>
-        </setting>
-        <setting propertyKey="@Properties.warmupBaseHr" title="@Strings.SetWarmupBaseHr">
-            <settingConfig type="numeric" min="0" max="210"/>
-        </setting>
-        <setting propertyKey="@Properties.warmupBaseSd" title="@Strings.SetWarmupBaseSd">
-            <settingConfig type="numeric" min="0.0" max="0.30"/>
-        </setting>
-        <setting propertyKey="@Properties.hrVt1Cap" title="@Strings.SetHrVt1Cap">
-            <settingConfig type="numeric" min="0" max="210"/>
-        </setting>
-        <setting propertyKey="@Properties.paceMode" title="@Strings.SetPaceMode">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetShowPace</listEntry>
-                <listEntry value="1">@Strings.SetShowSpeed</listEntry>
-                <listEntry value="2">@Strings.SetShowLapPace</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.hrSource" title="@Strings.SetHrSource">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetHrStrap</listEntry>
-                <listEntry value="1">@Strings.SetHrWatch</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.alertMode" title="@Strings.SetAlertMode">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.SetAlertOff</listEntry>
-                <listEntry value="1">@Strings.SetAlertVt1</listEntry>
-                <listEntry value="2">@Strings.SetAlertVt1Vt2</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.writeFitRr" title="@Strings.SetWriteRr">
-            <settingConfig type="boolean"/>
-        </setting>
-        <setting propertyKey="@Properties.fitInvalid" title="@Strings.SetFitInvalid">
-            <settingConfig type="list">
-                <listEntry value="1">@Strings.SetFitInvalidCompat</listEntry>
-                <listEntry value="0">@Strings.SetFitInvalidAudit</listEntry>
-            </settingConfig>
-        </setting>
+        <group id="groupSensor" title="@Strings.GroupSensor">
+            <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetModeAuto</listEntry>
+                    <listEntry value="1">@Strings.SetModeAnt</listEntry>
+                    <listEntry value="2">@Strings.SetModeBle</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.hrSource" title="@Strings.SetHrSource">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetHrStrap</listEntry>
+                    <listEntry value="1">@Strings.SetHrWatch</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.antSelect" title="@Strings.SetAntSelect" prompt="@Strings.PromptAntSelect">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetAntAny</listEntry>
+                    <listEntry value="1">@Strings.SetAntLast</listEntry>
+                    <listEntry value="2">@Strings.SetAntFixed</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.antDeviceId" title="@Strings.SetAntId" prompt="@Strings.PromptAntId">
+                <settingConfig type="numeric" min="0" max="65535"/>
+            </setting>
+            <setting propertyKey="@Properties.bleSelect" title="@Strings.SetBleSelect" prompt="@Strings.PromptBleSelect">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetBleClosest</listEntry>
+                    <listEntry value="1">@Strings.SetBleLast</listEntry>
+                </settingConfig>
+            </setting>
+        </group>
+        <group id="groupDisplay" title="@Strings.GroupDisplay">
+            <setting propertyKey="@Properties.metricsMode" title="@Strings.SetMetricsMode">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetMetricsAuto</listEntry>
+                    <listEntry value="1">@Strings.SetMetricsRun</listEntry>
+                    <listEntry value="2">@Strings.SetMetricsBike</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.paceMode" title="@Strings.SetPaceMode">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetShowPace</listEntry>
+                    <listEntry value="1">@Strings.SetShowSpeed</listEntry>
+                    <listEntry value="2">@Strings.SetShowLapPace</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.powerAvgS" title="@Strings.SetPowerAvg" prompt="@Strings.PromptPowerAvg">
+                <settingConfig type="list">
+                    <listEntry value="1">@Strings.SetSec1</listEntry>
+                    <listEntry value="3">@Strings.SetSec3</listEntry>
+                    <listEntry value="5">@Strings.SetSec5</listEntry>
+                    <listEntry value="10">@Strings.SetSec10</listEntry>
+                    <listEntry value="30">@Strings.SetSec30</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.alphaAvgMin" title="@Strings.SetAlphaAvgMin" prompt="@Strings.PromptAlphaAvgMin">
+                <settingConfig type="numeric" min="1" max="10"/>
+            </setting>
+        </group>
+        <group id="groupThresholds" title="@Strings.GroupThresholds">
+            <setting propertyKey="@Properties.vt1" title="@Strings.SetVt1">
+                <settingConfig type="numeric" min="0.40" max="1.20"/>
+            </setting>
+            <setting propertyKey="@Properties.vt2" title="@Strings.SetVt2">
+                <settingConfig type="numeric" min="0.20" max="1.00"/>
+            </setting>
+            <setting propertyKey="@Properties.alertMode" title="@Strings.SetAlertMode">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetAlertOff</listEntry>
+                    <listEntry value="1">@Strings.SetAlertVt1</listEntry>
+                    <listEntry value="2">@Strings.SetAlertVt1Vt2</listEntry>
+                </settingConfig>
+            </setting>
+        </group>
+        <group id="groupReadiness" title="@Strings.GroupReadiness">
+            <setting propertyKey="@Properties.readinessMode" title="@Strings.SetReadinessMode">
+                <settingConfig type="list">
+                    <listEntry value="0">@Strings.SetReadinessOff</listEntry>
+                    <listEntry value="1">@Strings.SetReadinessAuto</listEntry>
+                    <listEntry value="2">@Strings.SetReadinessLab</listEntry>
+                </settingConfig>
+            </setting>
+            <setting propertyKey="@Properties.hrVt1Cap" title="@Strings.SetHrVt1Cap">
+                <settingConfig type="numeric" min="110" max="210"/>
+            </setting>
+            <setting propertyKey="@Properties.warmupBaseA1" title="@Strings.SetWarmupBaseA1" prompt="@Strings.PromptWarmupBaseA1">
+                <settingConfig type="numeric" min="0.00" max="1.60"/>
+            </setting>
+            <setting propertyKey="@Properties.warmupBaseHr" title="@Strings.SetWarmupBaseHr" prompt="@Strings.PromptWarmupBaseHr">
+                <settingConfig type="numeric" min="0" max="210"/>
+            </setting>
+            <setting propertyKey="@Properties.warmupBaseSd" title="@Strings.SetWarmupBaseSd" prompt="@Strings.PromptWarmupBaseSd">
+                <settingConfig type="numeric" min="0.0" max="0.30"/>
+            </setting>
+        </group>
+        <group id="groupFit" title="@Strings.GroupFit">
+            <setting propertyKey="@Properties.writeFitRr" title="@Strings.SetWriteRr">
+                <settingConfig type="boolean"/>
+            </setting>
+            <setting propertyKey="@Properties.fitInvalid" title="@Strings.SetFitInvalid">
+                <settingConfig type="list">
+                    <listEntry value="1">@Strings.SetFitInvalidCompat</listEntry>
+                    <listEntry value="0">@Strings.SetFitInvalidAudit</listEntry>
+                </settingConfig>
+            </setting>
+        </group>
     </settings>
 </resources>
