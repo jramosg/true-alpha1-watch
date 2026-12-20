@@ -190,17 +190,53 @@ def check_resources():
             fail(f"empty string {k}")
         if "?" in es.get(k, "") and "¿" not in es[k]:
             fail(f"Spanish string {k} lacks the opening ¿")
+        if re.search(r"\balfa1\b", es.get(k, ""), re.IGNORECASE):
+            fail(f"Spanish string {k} uses 'alfa1' instead of 'alpha1': {es[k]!r}")
+    for lang, tbl in (("EN", en), ("ES", es)):
+        rdy = tbl.get("LabelReadiness", "")
+        if len(rdy) > 4:
+            fail(f"{lang} LabelReadiness {rdy!r} exceeds 4 characters")
+    if es.get("LabelReadiness") == "RDY":
+        fail("Spanish LabelReadiness is still untranslated 'RDY'")
 
     props = {e.attrib["id"] for e in parsed["resources/settings/properties.xml"].iter("property")}
     debug_props = {e.attrib["id"] for e in parsed["resources-debug/settings/properties.xml"].iter("property")}
+    settings_root = parsed["resources/settings/settings.xml"]
     settings_txt = read("resources/settings/settings.xml")
     for ref in re.findall(r"@Properties\.(\w+)", settings_txt):
         if ref not in props:
             fail(f"settings.xml references undefined @Properties.{ref}")
     for rel in ("resources/settings/settings.xml", "resources/fitcontributions/fitcontributions.xml"):
         for ref in re.findall(r"@Strings\.(\w+)", read(rel)):
-            if ref not in en:
-                fail(f"{rel} references undefined @Strings.{ref}")
+            if ref not in en or ref not in es:
+                fail(f"{rel} references undefined @Strings.{ref} in EN/ES")
+    groups = list(settings_root.iter("group"))
+    if not groups:
+        fail("settings.xml must organize settings into <group> sections")
+    for g in groups:
+        gid = g.attrib.get("id", "")
+        if not gid:
+            fail("settings.xml <group> is missing an id attribute")
+        for attr in ("title", "description"):
+            val = g.attrib.get(attr)
+            if val is not None:
+                m = re.fullmatch(r"@Strings\.(\w+)", val)
+                if not m or m.group(1) not in en or m.group(1) not in es:
+                    fail(f"settings.xml group {gid!r} {attr}={val!r} does not resolve in EN and ES")
+        if "title" not in g.attrib:
+            fail(f"settings.xml group {gid!r} is missing a title attribute")
+    for s in settings_root.iter("setting"):
+        pkey = s.attrib.get("propertyKey", "")
+        for attr in ("title", "prompt"):
+            val = s.attrib.get(attr)
+            if val is not None:
+                m = re.fullmatch(r"@Strings\.(\w+)", val)
+                if not m or m.group(1) not in en or m.group(1) not in es:
+                    fail(f"settings.xml setting {pkey!r} {attr}={val!r} does not resolve in EN and ES")
+        if pkey == "@Properties.hrVt1Cap":
+            cfg = s.find("settingConfig")
+            if cfg is None or cfg.attrib.get("min") != "110" or cfg.attrib.get("max") != "210":
+                fail(f"settings.xml hrVt1Cap bounds must be min='110' max='210', got {cfg.attrib if cfg is not None else None}")
     if "debugReplay" in props or "debugReplay" in settings_txt:
         fail("debugReplay must exist only in resources-debug, not in the release resources/settings")
     if "debugReplay" not in debug_props:
@@ -211,7 +247,9 @@ def check_resources():
     defaults = {e.attrib["id"]: (e.text or "").strip() for e in parsed["resources/settings/properties.xml"].iter("property")}
     if defaults.get("vt1") != "0.75" or defaults.get("vt2") != "0.50":
         fail(f"VT1/VT2 defaults must be 0.75 / 0.50, got {defaults.get('vt1')} / {defaults.get('vt2')}")
-    ok(f"settings: {len(props)} properties, all in settings.xml; debugReplay only in resources-debug")
+    if defaults.get("hrVt1Cap") != "160":
+        fail(f"hrVt1Cap default must be 160, got {defaults.get('hrVt1Cap')}")
+    ok(f"settings: {len(props)} properties in {len(groups)} groups, all in settings.xml; debugReplay only in resources-debug")
 
     # Every property the code reads exists, every Rez.Strings reference exists.
     src = "\n".join(mc_files().values())
