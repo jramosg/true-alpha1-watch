@@ -1,0 +1,4 @@
+Versión 1.2.3
+
+• El cálculo de DFA α1 en vivo aprovecha los cálculos de la ventana anterior, incluso si cambia el número de latidos. El método sigue siendo el mismo.
+• La pantalla de ciclismo reutiliza las etiquetas y los valores que no han cambiado. Las medias móviles se actualizan al caducar las muestras y los valores anteriores se borran al iniciar una nueva actividad.

@@ -3,6 +3,14 @@
 TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+## [1.2.3] - 2026-12-19
+
+### Changed
+- Reuse the unchanged part of the DFA factorization as the beat count changes. The reference vectors still match bit for bit.
+- Reuse cycling labels and formatted values between updates. Refresh rolling averages when samples expire and clear cached values on reset.
+
 ## [1.2.2] - 2026-12-14
 
 ### Fixed

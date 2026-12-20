@@ -16,8 +16,14 @@
         <string id="StatusSignal">Sin señal</string>
         <string id="StatusArtifacts">Artefactos</string>
         <string id="StatusGap">Corte</string>
-        <string id="StatusLowHr">FC baja</string>
-        <string id="StatusFlat">RR plano</string>
+        <string id="StatusLowHr">Pocos lat.</string>
+        <string id="StatusFlat">Revisa banda</string>
+        <string id="StatusBleErr">Error BLE</string>
+        <string id="StatusBlePair">Error enlace</string>
+        <string id="StatusBleConnect">Sin conexión</string>
+        <string id="StatusBleService">Error banda</string>
+        <string id="StatusBleDrop">Banda perdida</string>
+        <string id="StatusBleFilter">Otra banda</string>
         <string id="UnitBpm">lpm</string>
         <string id="UnitPct">%</string>
         <string id="UnitAlpha1">alpha1</string>
@@ -31,7 +37,7 @@
         <string id="UnitWatt">W</string>
         <string id="LabelCadence">RPM</string>
         <string id="LabelAlpha1Short">A1</string>
-        <string id="LabelReadiness">RDY</string>
+        <string id="LabelReadiness">PREP</string>
         <string id="StatusRdyCal">CAL</string>
         <string id="AlertRdyTitle">PREPARACIÓN</string>
         <string id="AlertRdyPrime">ÓPTIMO - CALIDAD</string>
@@ -42,19 +48,26 @@
         <string id="UnitScore">pts</string>
 
         <!-- FIT developer fields -->
-        <string id="FitAlpha1Label">DFA alfa1</string>
+        <string id="FitAlpha1Label">DFA alpha1</string>
         <string id="FitArtifactLabel">Artefactos RR</string>
         <string id="FitRrFlagLabel">Marcas RR</string>
         <string id="FitRrTicksLabel">Ticks RR</string>
-        <string id="FitAlpha1AvgLabel">DFA alfa1 medio</string>
+        <string id="FitAlpha1AvgLabel">DFA alpha1 medio</string>
         <string id="FitBelowVt1Label">Tiempo bajo VT1</string>
         <string id="FitBelowVt2Label">Tiempo bajo VT2</string>
-        <string id="FitValidPctLabel">Alfa1 válido</string>
+        <string id="FitValidPctLabel">Alpha1 válido</string>
         <string id="FitTransitionalLabel">Cambio de FC en la ventana</string>
-        <string id="FitLapAlpha1AvgLabel">DFA alfa1 vuelta</string>
-        <string id="FitLapAlpha1EndLabel">Alfa1 final vuelta</string>
-        <string id="FitWarmupA1Label">Alfa1 calentamiento</string>
+        <string id="FitLapAlpha1AvgLabel">DFA alpha1 vuelta</string>
+        <string id="FitLapAlpha1EndLabel">Alpha1 final vuelta</string>
+        <string id="FitWarmupA1Label">Alpha1 calentamiento</string>
         <string id="FitWarmupRdyLabel">Preparación calentamiento</string>
+
+        <!-- Grupos de ajustes -->
+        <string id="GroupSensor">Sensor y banda</string>
+        <string id="GroupDisplay">Pantalla y métricas</string>
+        <string id="GroupThresholds">Umbrales y alertas</string>
+        <string id="GroupReadiness">Preparación en calentamiento</string>
+        <string id="GroupFit">FIT avanzado</string>
 
         <!-- Settings -->
         <string id="SetSensorMode">Sensor</string>
@@ -69,9 +82,9 @@
         <string id="SetBleSelect">Banda BLE</string>
         <string id="SetBleClosest">La más cercana</string>
         <string id="SetBleLast">La última usada</string>
-        <string id="SetVt1">Umbral VT1 (alfa1)</string>
-        <string id="SetVt2">Umbral VT2 (alfa1)</string>
-        <string id="SetPaceMode">Mostrar</string>
+        <string id="SetVt1">Umbral VT1 (alpha1)</string>
+        <string id="SetVt2">Umbral VT2 (alpha1)</string>
+        <string id="SetPaceMode">Métrica en carrera</string>
         <string id="SetShowPace">Ritmo</string>
         <string id="SetShowSpeed">Velocidad</string>
         <string id="SetShowLapPace">Ritmo medio vuelta</string>
@@ -83,7 +96,7 @@
         <string id="SetAlertVt1">Bajo VT1</string>
         <string id="SetAlertVt1Vt2">Bajo VT1 y VT2</string>
         <string id="SetWriteRr">Guardar RR en bruto en el FIT</string>
-        <string id="SetFitInvalid">Valor en el FIT sin alfa1</string>
+        <string id="SetFitInvalid">Valor en el FIT sin alpha1</string>
         <string id="SetFitInvalidAudit">Auditoría: -1.0</string>
         <string id="SetFitInvalidCompat">Compatible: valor inválido de FIT (recomendado)</string>
 
@@ -102,10 +115,20 @@
         <string id="SetReadinessMode">Preparación en calentamiento</string>
         <string id="SetReadinessOff">Desactivada</string>
         <string id="SetReadinessAuto">Auto (línea base en reloj)</string>
-        <string id="SetReadinessLab">Línea base Lab (manual)</string>
-        <string id="SetWarmupBaseA1">Alfa1 base de calentamiento Lab (0 = auto)</string>
-        <string id="SetWarmupBaseHr">FC base de calentamiento Lab (lpm, 0 = auto)</string>
-        <string id="SetWarmupBaseSd">DE base de calentamiento Lab (0 = 0.08)</string>
-        <string id="SetHrVt1Cap">Techo de FC en calentamiento / HRVT1 (lpm, 0 = 160)</string>
+        <string id="SetReadinessLab">Base Lab · truelabs.jonramos.dev/alpha1/</string>
+        <string id="SetWarmupBaseA1">Alpha1 del Lab</string>
+        <string id="SetWarmupBaseHr">FC del Lab (lpm)</string>
+        <string id="SetWarmupBaseSd">DE del Lab (0 = 0,08)</string>
+        <string id="SetHrVt1Cap">Techo HRVT1 (lpm)</string>
+
+        <!-- Ayudas de ajustes -->
+        <string id="PromptAntSelect">Se aplica cuando Sensor está en Auto o Solo ANT+.</string>
+        <string id="PromptAntId">Se aplica cuando Banda ANT+ está en Id de dispositivo fijo.</string>
+        <string id="PromptBleSelect">Se aplica cuando Sensor está en Auto o Solo BLE.</string>
+        <string id="PromptPowerAvg">Se aplica en modo bici (Edge o perfil de bici).</string>
+        <string id="PromptAlphaAvgMin">Se aplica en modo bici (Edge o perfil de bici).</string>
+        <string id="PromptWarmupBaseA1">Se aplica solo cuando Preparación en calentamiento está en Base Lab.</string>
+        <string id="PromptWarmupBaseHr">Se aplica solo cuando Preparación en calentamiento está en Base Lab.</string>
+        <string id="PromptWarmupBaseSd">Se aplica solo cuando Preparación en calentamiento está en Base Lab (0 usa 0,08).</string>
     </strings>
 </resources>

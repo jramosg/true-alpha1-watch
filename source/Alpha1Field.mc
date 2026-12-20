@@ -166,6 +166,7 @@ class Alpha1Field extends WatchUi.DataField {
         _st.transitional = false;
         _st.statusText = _st.sSearching;
         _st.row2RightText = "";
+        _st.row2RightColor = 0;
         _st.hrText = "--";
         _st.paceText = "--:--";
         _st.wText = "--";
@@ -256,6 +257,15 @@ class Alpha1Field extends WatchUi.DataField {
         s.sGap = WatchUi.loadResource(Rez.Strings.StatusGap) as String;
         s.sLowHr = WatchUi.loadResource(Rez.Strings.StatusLowHr) as String;
         s.sFlat = WatchUi.loadResource(Rez.Strings.StatusFlat) as String;
+        s.sBleErr = WatchUi.loadResource(Rez.Strings.StatusBleErr) as String;
+        s.sBlePair = WatchUi.loadResource(Rez.Strings.StatusBlePair) as String;
+        s.sBleConnect = WatchUi.loadResource(Rez.Strings.StatusBleConnect)
+            as String;
+        s.sBleService = WatchUi.loadResource(Rez.Strings.StatusBleService)
+            as String;
+        s.sBleDrop = WatchUi.loadResource(Rez.Strings.StatusBleDrop) as String;
+        s.sBleFilter = WatchUi.loadResource(Rez.Strings.StatusBleFilter)
+            as String;
         s.sUnitBpm = WatchUi.loadResource(Rez.Strings.UnitBpm) as String;
         s.sUnitPaceKm = WatchUi.loadResource(Rez.Strings.UnitPaceKm) as String;
         s.sUnitPaceMi = WatchUi.loadResource(Rez.Strings.UnitPaceMi) as String;
@@ -491,6 +501,25 @@ class Alpha1Field extends WatchUi.DataField {
         }
     }
 
+    // Distinct informational cue when Warm-up Readiness locks (two light taps
+    // / TONE_SUCCESS), separate from VT1/VT2 threshold-breach alerts and active
+    // only when alerts are enabled.
+    private function triggerReadinessCue() as Void {
+        if (Attention has :vibrate) {
+            try {
+                Attention.vibrate([new Attention.VibeProfile(40, 100),
+                                   new Attention.VibeProfile(0, 80),
+                                   new Attention.VibeProfile(40, 100)]);
+            } catch (ex) {
+            }
+        } else if (Attention has :playTone) {
+            try {
+                Attention.playTone(Attention.TONE_SUCCESS);
+            } catch (ex) {
+            }
+        }
+    }
+
     private function checkAlerts(a as Float, trans as Boolean) as Void {
         if (_cfg.alertMode == AlertMode.OFF) {
             return;
@@ -574,9 +603,7 @@ class Alpha1Field extends WatchUi.DataField {
                 _engine.isTransitional(), hrNow, altNow, distNow, skipGrade);
             if (lockedNow) {
                 showReadinessAlert();
-                if (_cfg.alertMode != AlertMode.OFF) {
-                    triggerAlert(false);
-                }
+                if (_cfg.alertMode != AlertMode.OFF) { triggerReadinessCue(); }
             }
         }
     }
@@ -647,14 +674,18 @@ class Alpha1Field extends WatchUi.DataField {
                 || (_firstBeatSec >= 0 && (_seconds - _firstBeatSec) <= 30));
         if (showBat && bat <= 20) {
             st.row2RightText = st.batteryText;
+            st.row2RightColor = 5;
         } else if (_readiness.shouldShow(_seconds)) {
             st.row2RightText = _readiness.formatBadge(
                 st.sLabelReadiness, st.sRdyCal);
+            st.row2RightColor = _readiness.colorCode();
         } else if (showBat) {
             st.row2RightText = st.batteryText;
+            st.row2RightColor = 0;
         } else {
             st.row2RightText = (st.lapText.length() > 0)
                 ? st.lapText : st.batteryText;
+            st.row2RightColor = 0;
         }
 
         if (st.bike) {
@@ -765,7 +796,7 @@ class Alpha1Field extends WatchUi.DataField {
         } else if (_readiness.shouldShow(_seconds)) {
             st.bikeCardLabels[6] = st.sLabelReadiness;
             st.bikeCardVals[6] = _readiness.isCalibrating()
-                ? st.sRdyCal
+                ? (st.sRdyCal + " " + _readiness.calProgressText())
                 : (_readiness.getScore() + 0.5f).toNumber().toString();
             st.bikeCardColors[6] = _readiness.colorCode();
         } else if (showBat) {
@@ -787,14 +818,50 @@ class Alpha1Field extends WatchUi.DataField {
         }
     }
 
+    // Maps BLE failure codes to plain-language cues, or null when none.
+    private function bleErrorText(err as Number) as String? {
+        var st = _st;
+        if (err == BLE_E_PROFILE || err == BLE_E_SCAN) {
+            return st.sBleErr;
+        }
+        if (err == BLE_E_PAIR) {
+            return st.sBlePair;
+        }
+        if (err == BLE_E_CONNECT) {
+            return st.sBleConnect;
+        }
+        if (err == BLE_E_SERVICE || err == BLE_E_WRITE) {
+            return st.sBleService;
+        }
+        if (err == BLE_E_DROP) {
+            return st.sBleDrop;
+        }
+        return null;
+    }
+
     // The reason shown instead of the value (alpha1 is "--" then).
     private function statusText() as String {
         var st = _st;
         if (_engine.getTotalBeats() == 0) {
-            return (_sensors.getStatus() == StrapStatus.NO_RR)
-                ? st.sNoRr : st.sSearching;
+            if (_sensors.getStatus() == StrapStatus.NO_RR) {
+                return st.sNoRr;
+            }
+            var bleText = bleErrorText(_sensors.getBleError());
+            if (bleText != null) {
+                return bleText;
+            }
+            if (_sensors.isBleFilterWaiting()) {
+                return st.sBleFilter;
+            }
+            return st.sSearching;
         }
         if (_stale) {
+            if (_sensors.getStatus() == StrapStatus.NO_RR) {
+                return st.sNoRr;
+            }
+            if (_sensors.getBleError() == BLE_E_DROP) {
+                return st.sBleDrop;
+            }
             return st.sSignal;
         }
         var reason = _engine.getReason();
@@ -957,8 +1024,7 @@ class Alpha1Field extends WatchUi.DataField {
             var valText = "";
             var tierText = "";
             if (tier == 0) {
-                var nextCount = _readiness.getBaseCount() + 1;
-                valText = nextCount + "/3";
+                valText = _readiness.calProgressText();
                 tierText = st.sRdyCalDesc;
             } else {
                 valText = (_readiness.getScore() + 0.5f).toNumber().toString();

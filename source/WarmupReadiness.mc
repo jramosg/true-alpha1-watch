@@ -31,7 +31,7 @@ class WarmupReadiness {
     private const DEFAULT_LAB_SD = 0.08f;
     private const EWMA_ALPHA = 0.20f;
     private const MIN_BASE_SESSIONS = 3;
-    private const DISPLAY_HOLD_S = 60;
+    private const DISPLAY_HOLD_S = 180;
     public const SPLIT_COOLDOWN_S = 21600;
     private const MAX_RUN_GRADE = 0.06f;
     private const MIN_GRADE_DIST_M = 15.0f;
@@ -469,28 +469,40 @@ class WarmupReadiness {
         return _score;
     }
 
+    public function calProgressText() as String {
+        var n = _persisted ? _baseCount : (_baseCount + 1);
+        if (n > MIN_BASE_SESSIONS) {
+            n = MIN_BASE_SESSIONS;
+        }
+        return n.toString() + "/" + MIN_BASE_SESSIONS;
+    }
+
     public function formatBadge(prefix as String,
                                 calLabel as String) as String {
         if (!_locked || _suppressed) {
             return "";
         }
         if (_calibrating || _score < 0.0f) {
-            return prefix + " " + calLabel;
+            return prefix + " " + calLabel + " " + calProgressText();
         }
         return prefix + " " + (_score + 0.5f).toNumber().toString();
     }
 
     public function colorCode() as Number {
-        if (!_locked || _calibrating || _score < 0.0f) {
-            return 3;
+        var tier = tierCode();
+        if (tier == 1) {
+            return 6;  // PRIME -> green
         }
-        if (_score >= 65.0f) {
-            return 1;
+        if (tier == 2) {
+            return 7;  // READY -> blue
         }
-        if (_score >= 45.0f) {
-            return 4;
+        if (tier == 3) {
+            return 8;  // CAUTION -> amber
         }
-        return 5;
+        if (tier == 4) {
+            return 5;  // RECOVER -> red
+        }
+        return 3;      // CAL -> grey
     }
 
     // 0=CAL, 1=PRIME (>=85), 2=READY (>=65), 3=CAUTION (>=45), 4=RECOVER (<45)

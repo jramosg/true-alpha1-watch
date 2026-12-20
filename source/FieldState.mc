@@ -18,6 +18,12 @@ class FieldState {
     public var sGap as String = "";
     public var sLowHr as String = "";
     public var sFlat as String = "";
+    public var sBleErr as String = "";
+    public var sBlePair as String = "";
+    public var sBleConnect as String = "";
+    public var sBleService as String = "";
+    public var sBleDrop as String = "";
+    public var sBleFilter as String = "";
     public var sUnitBpm as String = "";
     public var sUnitPaceKm as String = "";
     public var sUnitPaceMi as String = "";
@@ -38,6 +44,8 @@ class FieldState {
     public var batteryText as String = "";
     public var lapText as String = "";
     public var row2RightText as String = "";
+    // Semantic color code (Layouts.cardInk) for row2RightText.
+    public var row2RightColor as Number = 0;
     // Trend over recent valid evaluations: -2 unknown, -1 down, 0 steady, 1 up.
     public var trend as Number = -2;
     public var vt1 as Float = 0.75f;
@@ -64,7 +72,7 @@ class FieldState {
     public var wCaption as String = "";
     // 4x2 bike grid cells after live alpha1 (slots 1..7): label, value,
     // color code (0=fg, 1=lapAlpha1 zone, 2=alphaAvg zone, 3=grey,
-    // 4=artifact severity, 5=red).
+    // 4=artifact severity, 5=red, 6=green, 7=blue, 8=amber).
     public var bikeCardLabels as Array<String> =
         ["", "", "", "", "", "", ""] as Array<String>;
     public var bikeCardVals as Array<String> =

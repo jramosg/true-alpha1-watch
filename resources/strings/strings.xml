@@ -16,8 +16,14 @@
         <string id="StatusSignal">No signal</string>
         <string id="StatusArtifacts">Artifacts</string>
         <string id="StatusGap">Gap</string>
-        <string id="StatusLowHr">Low HR</string>
-        <string id="StatusFlat">Flat RR</string>
+        <string id="StatusLowHr">Few beats</string>
+        <string id="StatusFlat">Check strap</string>
+        <string id="StatusBleErr">BLE error</string>
+        <string id="StatusBlePair">Pair failed</string>
+        <string id="StatusBleConnect">No connect</string>
+        <string id="StatusBleService">Strap error</string>
+        <string id="StatusBleDrop">Strap lost</string>
+        <string id="StatusBleFilter">Wrong strap</string>
         <string id="UnitBpm">bpm</string>
         <string id="UnitPct">%</string>
         <string id="UnitAlpha1">alpha1</string>
@@ -56,6 +62,13 @@
         <string id="FitWarmupA1Label">Warm-up alpha1</string>
         <string id="FitWarmupRdyLabel">Warm-up readiness</string>
 
+        <!-- Settings groups -->
+        <string id="GroupSensor">Sensor and Strap</string>
+        <string id="GroupDisplay">Display and Metrics</string>
+        <string id="GroupThresholds">Thresholds and Alerts</string>
+        <string id="GroupReadiness">Warm-up Readiness</string>
+        <string id="GroupFit">Advanced FIT</string>
+
         <!-- Settings -->
         <string id="SetSensorMode">Sensor</string>
         <string id="SetModeAuto">Auto (ANT+ or BLE)</string>
@@ -71,7 +84,7 @@
         <string id="SetBleLast">Last used</string>
         <string id="SetVt1">VT1 threshold (alpha1)</string>
         <string id="SetVt2">VT2 threshold (alpha1)</string>
-        <string id="SetPaceMode">Show</string>
+        <string id="SetPaceMode">Run metric</string>
         <string id="SetShowPace">Pace</string>
         <string id="SetShowSpeed">Speed</string>
         <string id="SetShowLapPace">Lap avg pace</string>
@@ -102,10 +115,20 @@
         <string id="SetReadinessMode">Warm-up readiness check</string>
         <string id="SetReadinessOff">Off</string>
         <string id="SetReadinessAuto">Auto (on-watch baseline)</string>
-        <string id="SetReadinessLab">Lab baseline (manual)</string>
-        <string id="SetWarmupBaseA1">Lab warm-up baseline alpha1 (0 = auto)</string>
-        <string id="SetWarmupBaseHr">Lab warm-up baseline HR (bpm, 0 = auto)</string>
-        <string id="SetWarmupBaseSd">Lab warm-up baseline SD (0 = 0.08)</string>
-        <string id="SetHrVt1Cap">Warm-up HR ceiling / HRVT1 (bpm, 0 = 160)</string>
+        <string id="SetReadinessLab">Lab baseline · truelabs.jonramos.dev/alpha1/</string>
+        <string id="SetWarmupBaseA1">Lab alpha1</string>
+        <string id="SetWarmupBaseHr">Lab HR (bpm)</string>
+        <string id="SetWarmupBaseSd">Lab SD (0 = 0.08)</string>
+        <string id="SetHrVt1Cap">HRVT1 ceiling (bpm)</string>
+
+        <!-- Setting prompts -->
+        <string id="PromptAntSelect">Applies when Sensor is Auto or ANT+ only.</string>
+        <string id="PromptAntId">Applies when ANT+ strap is set to Fixed device id.</string>
+        <string id="PromptBleSelect">Applies when Sensor is Auto or BLE only.</string>
+        <string id="PromptPowerAvg">Applies in bike mode (Edge or a bike profile).</string>
+        <string id="PromptAlphaAvgMin">Applies in bike mode (Edge or a bike profile).</string>
+        <string id="PromptWarmupBaseA1">Applies only when Warm-up readiness check is set to Lab baseline.</string>
+        <string id="PromptWarmupBaseHr">Applies only when Warm-up readiness check is set to Lab baseline.</string>
+        <string id="PromptWarmupBaseSd">Applies only when Warm-up readiness check is set to Lab baseline (0 uses 0.08).</string>
     </strings>
 </resources>

@@ -1587,9 +1587,11 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("locked", r.isLocked() ? 1 : 0, 1);
     t.near("warmup_a1", r.getWarmupA1(), 1.00f, 0.001f);
     t.near("baseline score", r.getScore(), 78.0f, 0.05f);
-    t.num("shown within hold", r.shouldShow(330) ? 1 : 0, 1);
-    t.num("hidden after hold", r.shouldShow(380) ? 1 : 0, 0);
+    t.num("shown within hold", r.shouldShow(450) ? 1 : 0, 1);
+    t.num("hidden after hold", r.shouldShow(490) ? 1 : 0, 0);
     t.num("tier ready", r.tierCode(), 2);
+    t.num("colorCode ready=7", r.colorCode(), 7);
+    t.num("badge ready", r.formatBadge("RDY", "CAL").equals("RDY 78") ? 1 : 0, 1);
 
     // L1: profile change after lock must be ignored
     r.setBikeProfile(true);
@@ -1603,6 +1605,41 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
         rSd.onEval(240 + s * 10, 240 + s * 10, 0.95f, 0.5f, false, 135);
     }
     t.near("lab sd z=-1.0 score", rSd.getScore(), 50.14f, 0.1f);
+    t.num("colorCode caution=8", rSd.colorCode(), 8);
+
+    // PRIME (>= 85) -> colorCode 6; RECOVER (< 45) -> colorCode 5
+    var rPrime = new WarmupReadiness();
+    rPrime.configure(cfg);
+    rPrime.setLastBaseTsForTest(0, 1000000);
+    for (var sp = 0; sp < 6; sp += 1) {
+        rPrime.onEval(240 + sp * 10, 240 + sp * 10, 1.05f, 0.5f, false, 135);
+    }
+    t.num("tier prime", rPrime.tierCode(), 1);
+    t.num("colorCode prime=6", rPrime.colorCode(), 6);
+
+    var rRec = new WarmupReadiness();
+    rRec.configure(cfg);
+    rRec.setLastBaseTsForTest(0, 1000000);
+    for (var sr = 0; sr < 6; sr += 1) {
+        rRec.onEval(240 + sr * 10, 240 + sr * 10, 0.85f, 0.5f, false, 135);
+    }
+    t.num("tier recover", rRec.tierCode(), 4);
+    t.num("colorCode recover=5", rRec.colorCode(), 5);
+
+    // Calibrating badge includes 1/3 progress and grey colorCode 3
+    var rCal = new WarmupReadiness();
+    rCal.setSkipStorageForTest(true);
+    var cfgCal = new SettingsData();
+    cfgCal.readinessMode = ReadinessMode.AUTO;
+    cfgCal.hrVt1Cap = 155;
+    rCal.configure(cfgCal);
+    rCal.setLastBaseTsForTest(0, 1000000);
+    for (var sc = 0; sc < 6; sc += 1) {
+        rCal.onEval(240 + sc * 10, 240 + sc * 10, 0.98f, 0.5f, false, 135);
+    }
+    t.num("cal colorCode=3", rCal.colorCode(), 3);
+    t.num("cal progress 1/3", rCal.calProgressText().equals("1/3") ? 1 : 0, 1);
+    t.num("cal badge 1/3", rCal.formatBadge("RDY", "CAL").equals("RDY CAL 1/3") ? 1 : 0, 1);
 
     // Split-session protection (warm-up + separate 3x10' within 6 hours)
     var r2 = new WarmupReadiness();
@@ -1730,6 +1767,49 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("bike profile active", r6.isBikeProfile() ? 1 : 0, 1);
     t.num("indoor virtual altitude not hypoxic", r6.isHypoxic() ? 1 : 0, 0);
     return t.report("warmup_readiness_parity", logger);
+}
+
+// Non-RR BLE device triggers timed backoff cooldown instead of permanent
+// lockout, and returns to SEARCHING once the cooldown expires.
+(:test)
+function t_sensor_ble_no_rr_backoff(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    var q = new RrQueue();
+    var cfg = new SettingsData();
+    cfg.sensorMode = SensorMode.BLE;
+    var mgr = new SensorManager(q, cfg);
+    mgr.startWithoutRadios();
+
+    // 1st non-RR hit: 15 s cooldown, status NO_RR
+    mgr.onBleNoRrIntervals();
+    t.num("1st hit status NO_RR", mgr.getStatus(), StrapStatus.NO_RR);
+    t.num("1st hit cooldown 15s", mgr.getBleNoRrCooldown(), 15);
+    for (var i = 0; i < 14; i += 1) {
+        mgr.tick();
+    }
+    t.num("still NO_RR at 14s", mgr.getStatus(), StrapStatus.NO_RR);
+    mgr.tick();
+    t.num("cooldown expired at 15s", mgr.getBleNoRrCooldown(), 0);
+    t.num("resumes SEARCHING", mgr.getStatus(), StrapStatus.SEARCHING);
+
+    // 2nd consecutive non-RR hit: 30 s cooldown
+    mgr.onBleNoRrIntervals();
+    t.num("2nd hit cooldown 30s", mgr.getBleNoRrCooldown(), 30);
+
+    // 3rd consecutive non-RR hit: 60 s max cooldown
+    mgr.onBleNoRrIntervals();
+    t.num("3rd hit cooldown 60s", mgr.getBleNoRrCooldown(), 60);
+
+    // Valid BLE RR beat resets backoff counter so next hit starts at 15 s
+    mgr.onBleBeat(135, 650.0f);
+    t.num("beat clears cooldown", mgr.getBleNoRrCooldown(), 0);
+    mgr.onBleNoRrIntervals();
+    t.num("reset hit cooldown 15s", mgr.getBleNoRrCooldown(), 15);
+    q.pop();
+    t.num("disconnect marks gap", q.peekT(), -1);
+    mgr.onBleBeat(130, 660.0f);
+    t.num("resumed BLE status", mgr.getStatus(), StrapStatus.CONNECTED);
+    return t.report("sensor_ble_no_rr_backoff", logger);
 }
 
 // LDL' factor cache: consecutive evaluations with the same window beat count
