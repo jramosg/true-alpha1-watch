@@ -421,6 +421,10 @@ module Layouts {
         return light ? 0x008F3C : 0x00E676;
     }
 
+    function blue(light as Boolean) as Number {
+        return light ? 0x0066CC : 0x40C4FF;
+    }
+
     function amber(light as Boolean) as Number {
         return light ? 0xC77700 : 0xFFB300;
     }
@@ -466,6 +470,15 @@ module Layouts {
         }
         if (code == 5) {
             return red(light);
+        }
+        if (code == 6) {
+            return green(light);
+        }
+        if (code == 7) {
+            return blue(light);
+        }
+        if (code == 8) {
+            return amber(light);
         }
         return fg;
     }
@@ -606,14 +619,17 @@ module Layouts {
         return h >= lc.xtinyH * 12 / 5;
     }
 
-    // One line "0.84 AER" (or just the value when that does not fit).
+    // One line "0.84 AER" (or just the value when that does not fit), or the
+    // active status text when invalid (falling back to "--" only if empty).
     function putAlphaLine(dc as Graphics.Dc, lc as LayoutCache,
                           st as FieldState, light as Boolean,
                           cx as Number, cy as Number,
                           maxW as Number, maxH as Number) as Void {
-        var s = st.valid ? st.alphaLineText : "--";
+        var s = st.valid
+            ? st.alphaLineText
+            : ((st.statusText.length() > 0) ? st.statusText : "--");
         var font = TXT_FONTS[fitIdx(dc, s, TXT_FONTS, lc.txtFontH, maxW, maxH)];
-        if (st.valid && dc.getTextWidthInPixels(s, font) > maxW) {
+        if (dc.getTextWidthInPixels(s, font) > maxW) {
             putAlpha(dc, lc, st, light, cx, cy, maxW, maxH);
             return;
         }
@@ -1151,7 +1167,9 @@ module Layouts {
             putRow2(dc, lc, lc.lRow0L, lc.lRow0R, fg, fg, y, tr,
                     st.hrBpmText, st.paceFullText);
             putRow2(dc, lc, lc.lRow1L, lc.lRow1R,
-                    artifactInk(st, fg, light), fg, y + tr, tr,
+                    artifactInk(st, fg, light),
+                    cardInk(st, st.row2RightColor, fg, light),
+                    y + tr, tr,
                     st.artifactText, st.row2RightText);
         } else {
             putRow3(dc, lc, lc.lRow0L, lc.lRow0R, fg, y, tr,

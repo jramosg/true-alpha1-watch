@@ -1,0 +1,4 @@
+Version 1.2.3
+
+• Live DFA α1 updates reuse calculations from the previous window, even when the beat count changes. The calculation method stays the same.
+• The cycling display reuses labels and values that have not changed. Rolling averages update as old samples expire, and starting a new activity clears the previous values.

@@ -93,3 +93,15 @@ python3 scripts/render_store_assets.py
 - [ ] No sentence promising the field "never" shows a wrong value (ectopics of 10-15 % are not detected; see `research/dfa/REPORT.md`).
 - [ ] No comparison with other fields or apps.
 - [ ] "Not yet validated against ECG or Kubios" stays visible until [docs/REAL_WORLD_VALIDATION.md](../docs/REAL_WORLD_VALIDATION.md) has been completed and its outcome table allows stronger wording.
+
+## Next listing update · TRUE LABS
+
+Use the current Lab links in place of the old standalone domain. Keep the
+published listings in the version directories unchanged.
+
+- EN — Upload your FIT file at https://truelabs.jonramos.dev/alpha1/en/ and copy
+  your baseline into the Connect IQ settings. For morning HRV, try the optional
+  TrueHRV watch app at https://truelabs.jonramos.dev/en/.
+- ES — Sube tu FIT a https://truelabs.jonramos.dev/alpha1/es/ y copia tu línea
+  base en los ajustes de Connect IQ. Para medir la VFC por la mañana, puedes
+  usar la app de reloj TrueHRV en https://truelabs.jonramos.dev/es/.
