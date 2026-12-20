@@ -162,6 +162,10 @@ module Layouts {
         return light ? 0x008F3C : 0x00E676;
     }
 
+    function blue(light as Boolean) as Number {
+        return light ? 0x0066CC : 0x40C4FF;
+    }
+
     function amber(light as Boolean) as Number {
         return light ? 0xC77700 : 0xFFB300;
     }
@@ -207,6 +211,15 @@ module Layouts {
         }
         if (code == 5) {
             return red(light);
+        }
+        if (code == 6) {
+            return green(light);
+        }
+        if (code == 7) {
+            return blue(light);
+        }
+        if (code == 8) {
+            return amber(light);
         }
         return fg;
     }
@@ -323,11 +336,14 @@ module Layouts {
         return h >= dc.getFontHeight(Graphics.FONT_XTINY) * 12 / 5;
     }
 
-    // One line "0.84 AER" (or just the value when that does not fit).
+    // One line "0.84 AER" (or just the value when that does not fit), or the
+    // active status text when invalid (falling back to "--" only if empty).
     function putAlphaLine(dc as Graphics.Dc, st as FieldState,
                           light as Boolean, cx as Number, cy as Number,
                           maxW as Number, maxH as Number) as Void {
-        var s = st.valid ? st.alphaText + " " + zoneText(st) : "--";
+        var s = st.valid
+            ? (st.alphaText + " " + zoneText(st))
+            : ((st.statusText.length() > 0) ? st.statusText : "--");
         var font = fit(dc, s, TXT_FONTS, maxW, maxH);
         if (st.valid && dc.getTextWidthInPixels(s, font) > maxW) {
             putAlpha(dc, st, light, cx, cy, maxW, maxH);
@@ -823,7 +839,8 @@ module Layouts {
                     st.paceText + " " + st.paceUnit]);
             putRow(dc, g, artifactInk(st, fg, light), y + tr, tr,
                    [st.artifactText, ""]);
-            putRow(dc, g, fg, y + tr, tr, ["", st.row2RightText]);
+            putRow(dc, g, cardInk(st, st.row2RightColor, fg, light),
+                   y + tr, tr, ["", st.row2RightText]);
         } else {
             putRow(dc, g, fg, y, tr,
                    [st.hrText, st.paceText, st.artifactText]);

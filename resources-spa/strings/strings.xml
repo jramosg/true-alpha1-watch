@@ -18,8 +18,14 @@
         <string id="StatusSignal">Sin señal</string>
         <string id="StatusArtifacts">Artefactos</string>
         <string id="StatusGap">Corte</string>
-        <string id="StatusLowHr">FC baja</string>
-        <string id="StatusFlat">RR plano</string>
+        <string id="StatusLowHr">Pocos lat.</string>
+        <string id="StatusFlat">Revisa banda</string>
+        <string id="StatusBleErr">Error BLE</string>
+        <string id="StatusBlePair">Error enlace</string>
+        <string id="StatusBleConnect">Sin conexión</string>
+        <string id="StatusBleService">Error banda</string>
+        <string id="StatusBleDrop">Banda perdida</string>
+        <string id="StatusBleFilter">Otra banda</string>
         <string id="UnitBpm">lpm</string>
         <string id="UnitPct">%</string>
         <string id="UnitAlpha1">alpha1</string>

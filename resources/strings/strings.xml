@@ -18,8 +18,14 @@
         <string id="StatusSignal">No signal</string>
         <string id="StatusArtifacts">Artifacts</string>
         <string id="StatusGap">Gap</string>
-        <string id="StatusLowHr">Low HR</string>
-        <string id="StatusFlat">Flat RR</string>
+        <string id="StatusLowHr">Few beats</string>
+        <string id="StatusFlat">Check strap</string>
+        <string id="StatusBleErr">BLE error</string>
+        <string id="StatusBlePair">Pair failed</string>
+        <string id="StatusBleConnect">No connect</string>
+        <string id="StatusBleService">Strap error</string>
+        <string id="StatusBleDrop">Strap lost</string>
+        <string id="StatusBleFilter">Wrong strap</string>
         <string id="UnitBpm">bpm</string>
         <string id="UnitPct">%</string>
         <string id="UnitAlpha1">alpha1</string>
