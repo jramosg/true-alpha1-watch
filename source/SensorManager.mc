@@ -24,6 +24,8 @@ class SensorManager {
     private const HR_FRESH_MS = 5000;
     private const MAINTAIN_EVERY_S = 10;
     private const BATTERY_EVERY_S = 300;
+    private const BLE_NO_RR_COOLDOWN_S = 15;
+    private const BLE_NO_RR_MAX_COOLDOWN_S = 60;
 
     private var _queue as RrQueue;
     private var _cfg as SettingsData;
@@ -39,8 +41,10 @@ class SensorManager {
     private var _hrAtMs as Number = 0;
     private var _lastBeatAtMs as Number = 0;
     private var _gotBeat as Boolean = false;
-    // The BLE strap sends no RR: do not reconnect to it until start().
-    private var _bleNoRr as Boolean = false;
+    // Timed backoff after a non-RR BLE device connects; never locks out BLE
+    // permanently so the athlete can recover to an RR-capable strap mid-run.
+    private var _bleNoRrCooldownS as Number = 0;
+    private var _bleNoRrCount as Number = 0;
     private var _savedBleThisRun as Boolean = false;
     private var _battery as Number = -1;
 
@@ -66,7 +70,8 @@ class SensorManager {
         _hr = 0;
         _battery = -1;
         _gotBeat = false;
-        _bleNoRr = false;
+        _bleNoRrCooldownS = 0;
+        _bleNoRrCount = 0;
         _savedBleThisRun = false;
         _status = StrapStatus.SEARCHING;
         _running = true;
@@ -99,7 +104,7 @@ class SensorManager {
                 }
             }
         }
-        if (useBle() && !_bleNoRr && (_locked == 0 || _locked == 2)) {
+        if (useBle() && _bleNoRrCooldownS <= 0 && (_locked == 0 || _locked == 2)) {
             var b = _ble;
             if (b == null || !b.isRunning()) {
                 if (b != null) {
@@ -120,6 +125,12 @@ class SensorManager {
             return;
         }
         _ticks += 1;
+        if (_bleNoRrCooldownS > 0) {
+            _bleNoRrCooldownS -= 1;
+            if (_bleNoRrCooldownS == 0 && _status == StrapStatus.NO_RR) {
+                _status = StrapStatus.SEARCHING;
+            }
+        }
         var ble = _ble;
         if (ble != null) {
             // The receiver's watchdog: retries and time limits.
@@ -158,6 +169,20 @@ class SensorManager {
 
     public function getStatus() as Number {
         return _status;
+    }
+
+    public function getBleError() as Number {
+        var b = _ble;
+        return (b != null) ? b.getLastError() : BLE_E_NONE;
+    }
+
+    public function isBleFilterWaiting() as Boolean {
+        var b = _ble;
+        return (b != null) ? b.isStrictWaiting() : false;
+    }
+
+    public function getBleNoRrCooldown() as Number {
+        return _bleNoRrCooldownS;
     }
 
     // Strap heart rate in bpm, 0 when there is none or it is stale.
@@ -272,12 +297,21 @@ class SensorManager {
             return;
         }
         if (_locked == 0 || _locked == 2) {
+            if (_locked == 2) {
+                _queue.pushGap(System.getTimer(), false);
+            }
+            _bleNoRrCount += 1;
+            var cd = BLE_NO_RR_COOLDOWN_S;
+            if (_bleNoRrCount == 2) {
+                cd = 30;
+            } else if (_bleNoRrCount >= 3) {
+                cd = BLE_NO_RR_MAX_COOLDOWN_S;
+            }
+            _bleNoRrCooldownS = cd;
             var b = _ble;
             if (b != null) {
-                b.stop();
-                _ble = null;
+                b.skipNoRrAndPause(cd);
             }
-            _bleNoRr = true;
             // In AUTO mode, go on searching if ANT+ is still active
             if (_ant != null && _locked == 0) {
                 _status = StrapStatus.SEARCHING;
@@ -299,11 +333,17 @@ class SensorManager {
     // Locks onto the first source that delivers an RR interval and queues the
     // beat if it comes from the locked source. Returns true if queued.
     private function acceptBeat(source as Number, rrMs as Float) as Boolean {
+        if (rrMs <= 0.0f) { return false; }
         if (_locked == 0) {
             lockSource(source);
         }
-        if (_locked != source || rrMs <= 0.0f) {
+        if (_locked != source) {
             return false;
+        }
+        if (source == 2) {
+            _status = StrapStatus.CONNECTED;
+            _bleNoRrCount = 0;
+            _bleNoRrCooldownS = 0;
         }
         var now = System.getTimer();
         _lastBeatAtMs = now;
