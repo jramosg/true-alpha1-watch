@@ -734,6 +734,32 @@ module Layouts {
         }
     }
 
+    // Selects which bike card occupies slot 4 on compact 5-card layouts
+    // (drawBikeLRound and 3-row drawBikeL): card 6 (Low Battery <= 20%,
+    // active Readiness, or Lab config warning) takes top priority, then
+    // card 5 (Artifact % >= 5%), otherwise card 4 (Rolling Alpha1).
+    function bikeSlot4Index(st as FieldState) as Number {
+        var c6 = st.bikeCardColors[6];
+        if (st.bikeCard6Priority
+                || c6 == 5 || c6 == 6 || c6 == 7 || c6 == 8
+                || (st.sLabelReadiness.length() > 0
+                    && st.bikeCardLabels[6].equals(st.sLabelReadiness))) {
+            return 6;
+        }
+        if (st.artifactPct >= 5.0f && st.bikeCardColors[5] == 4) {
+            return 5;
+        }
+        return 4;
+    }
+
+    // In short Run mode (!tall), show st.row2RightText in column 3 whenever
+    // Low Battery, active Readiness, or Lab config warning is active and
+    // Artifact % is below 5%.
+    function useShortRunPriority(st as FieldState) as Boolean {
+        return st.row2RightText.length() > 0 && st.row2RightColor != 0
+            && st.artifactPct < 5.0f;
+    }
+
     function drawBikeLRound(dc as Graphics.Dc, st as FieldState, g as Geom,
                             fg as Number, light as Boolean) as Void {
         var top = g.top;
@@ -752,6 +778,9 @@ module Layouts {
             var cw = (g.r - g.l) / 2;
             for (var c = 0; c < 2; c += 1) {
                 var idx = 1 + r * 2 + c;
+                if (idx == 4) {
+                    idx = bikeSlot4Index(st);
+                }
                 putCard(dc, st.bikeCardLabels[idx], st.bikeCardVals[idx],
                         cardInk(st, st.bikeCardColors[idx], fg, light),
                         light, g.l + c * cw + cw / 2, y + r * rh, cw, rh);
@@ -790,9 +819,13 @@ module Layouts {
         var c = 0;
         for (r = 1; r < rows; r += 1) {
             for (c = 0; c < 2; c += 1) {
-                putCard(dc, st.bikeCardLabels[r * 2 + c - 1],
-                        st.bikeCardVals[r * 2 + c - 1],
-                        cardInk(st, st.bikeCardColors[r * 2 + c - 1], fg,
+                var idx = r * 2 + c - 1;
+                if (rows == 3 && idx == 4) {
+                    idx = bikeSlot4Index(st);
+                }
+                putCard(dc, st.bikeCardLabels[idx],
+                        st.bikeCardVals[idx],
+                        cardInk(st, st.bikeCardColors[idx], fg,
                                 light),
                         light, g.l + c * cw + cw / 2, g.top + r * rh, cw, rh);
             }
@@ -842,8 +875,14 @@ module Layouts {
             putRow(dc, g, cardInk(st, st.row2RightColor, fg, light),
                    y + tr, tr, ["", st.row2RightText]);
         } else {
-            putRow(dc, g, fg, y, tr,
-                   [st.hrText, st.paceText, st.artifactText]);
+            putRow(dc, g, fg, y, tr, [st.hrText, st.paceText, ""]);
+            if (useShortRunPriority(st)) {
+                putRow(dc, g, cardInk(st, st.row2RightColor, fg, light),
+                       y, tr, ["", "", st.row2RightText]);
+            } else {
+                putRow(dc, g, artifactInk(st, fg, light),
+                       y, tr, ["", "", st.artifactText]);
+            }
         }
         y += rows * tr + 2;
         drawSpark(dc, st, g, light, y, g.bottom - y);

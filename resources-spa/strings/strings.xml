@@ -43,12 +43,14 @@
         <string id="LabelSpeedShort">VEL</string>
         <string id="LabelReadiness">PREP</string>
         <string id="StatusRdyCal">CAL</string>
+        <string id="StatusRdyLabCfg">LAB CFG</string>
         <string id="AlertRdyTitle">PREPARACIÓN</string>
         <string id="AlertRdyPrime">ÓPTIMO - CALIDAD</string>
         <string id="AlertRdyReady">PREPARADO - OK</string>
         <string id="AlertRdyCaution">TOPE - VT1</string>
         <string id="AlertRdyRecover">RECUPERAR - Z1</string>
         <string id="AlertRdyCalDesc">CALIBRANDO</string>
+        <string id="AlertRdyLabCfgDesc">REVISA BASE LAB</string>
         <string id="UnitScore">pts</string>
 
         <!-- FIT developer fields -->

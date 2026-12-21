@@ -118,13 +118,84 @@ module Settings {
         return fallback;
     }
 
+    function parseDecimal(v as Object?, fallback as Float) as Float {
+        if (v instanceof Float || v instanceof Number || v instanceof Double) {
+            return v.toFloat();
+        }
+        if (v instanceof String) {
+            var chars = v.toCharArray();
+            var n = chars.size();
+            var lo = 0;
+            while (lo < n) {
+                var c = chars[lo].toNumber();
+                if (c != 32 && c != 9 && c != 10 && c != 13) {
+                    break;
+                }
+                lo += 1;
+            }
+            var hi = n;
+            while (hi > lo) {
+                var c = chars[hi - 1].toNumber();
+                if (c != 32 && c != 9 && c != 10 && c != 13) {
+                    break;
+                }
+                hi -= 1;
+            }
+            if (lo >= hi) {
+                return fallback;
+            }
+            var digits = 0;
+            var dots = 0;
+            var commaIdx = -1;
+            for (var i = lo; i < hi; i += 1) {
+                var c = chars[i].toNumber();
+                if (i == lo && (c == 43 || c == 45)) {
+                    continue;
+                }
+                if (c >= 48 && c <= 57) {
+                    digits += 1;
+                } else if (c == 46 || c == 44) {
+                    dots += 1;
+                    if (dots > 1) {
+                        return fallback;
+                    }
+                    if (c == 44) {
+                        commaIdx = i;
+                    }
+                } else {
+                    return fallback;
+                }
+            }
+            if (digits == 0) {
+                return fallback;
+            }
+            var norm = null as String?;
+            if (commaIdx >= 0) {
+                var left = (commaIdx > lo) ? v.substring(lo, commaIdx) : "";
+                var right = (commaIdx + 1 < hi)
+                    ? v.substring(commaIdx + 1, hi) : "";
+                var lStr = (left != null) ? left : "";
+                if (lStr.length() == 0 || lStr.equals("-")
+                        || lStr.equals("+")) {
+                    lStr += "0";
+                }
+                norm = lStr + "." + ((right != null) ? right : "");
+            } else {
+                norm = v.substring(lo, hi);
+            }
+            if (norm != null) {
+                var parsed = norm.toFloat();
+                if (parsed != null) {
+                    return parsed;
+                }
+            }
+        }
+        return fallback;
+    }
+
     function decimal(key as String, fallback as Float) as Float {
         try {
-            var v = Properties.getValue(key);
-            if (v instanceof Float || v instanceof Number
-                    || v instanceof Double) {
-                return v.toFloat();
-            }
+            return parseDecimal(Properties.getValue(key), fallback);
         } catch (ex) {
         }
         return fallback;
