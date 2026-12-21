@@ -5,6 +5,15 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+## [1.2.4] - 2026-12-21
+
+### Changed
+- Group Garmin Connect IQ settings into clear sections, align readiness bounds, and unify Spanish copy (#20).
+- Link baseline settings to the unified TRUE LABS portal (`https://truelabs.jonramos.dev/alpha1/`) and cross-promote optional TrueHRV (#19).
+
+### Fixed
+- Recover BLE cleanly after missing RR intervals, respect alert preferences on readiness lock, and improve readiness color contrast and bezel safety (#21).
+
 ## [1.2.3] - 2026-12-19
 
 ### Changed
