@@ -13,6 +13,9 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ### Fixed
 - Recover BLE cleanly after missing RR intervals, respect alert preferences on readiness lock, and improve readiness color contrast and bezel safety (#21).
+- Reset lap power, speed, pace and α1 at structured workout step boundaries
+  even when Garmin sends no timer lap event. Steps shorter than 120 seconds
+  no longer inherit α1 from earlier steps.
 
 ## [1.2.3] - 2026-12-19
 
