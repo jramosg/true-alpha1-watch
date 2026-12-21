@@ -1986,3 +1986,11 @@ function t_settings_decimal_parsing(logger as Test.Logger) as Boolean {
     t.near("reject null", Settings.parseDecimal(null, 0.75f), 0.75f, 0.0001f);
     return t.report("settings_decimal_parsing", logger);
 }
+
+(:test)
+function t_workout_step_lap(logger as Test.Logger) as Boolean {
+    var field = new Alpha1Field(new FitFields(null, true, false));
+    var ok = field.checkWorkoutReset();
+    field.dispose();
+    return ok;
+}

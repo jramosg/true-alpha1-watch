@@ -18,7 +18,7 @@ class Alpha1App extends Application.AppBase {
 
     public function getInitialView()
             as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        var f = new Alpha1Field();
+        var f = new Alpha1Field(null);
         _field = f;
         return [f];
     }

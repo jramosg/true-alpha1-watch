@@ -253,7 +253,9 @@ bajar a Auditoría con el ajuste y anotarlo aquí.
 
 Descartar `t_lap < 120 s` evita que los latidos de la vuelta anterior contaminen
 el valor de una vuelta nueva (ideal para tests escalonados o bloques a ritmo constante).
-`onTimerLap()` reinicia los contadores y vuelve a escribir "sin valor" hasta que
+Tanto una vuelta normal (`onTimerLap()`) como el final de un paso de
+entrenamiento (`onWorkoutStepComplete()`) reinician los contadores.
+Los campos de vuelta vuelven a quedar sin valor hasta que
 transcurran 120 s de la nueva vuelta.
 
 ## Arrays: qué dice el SDK y qué se hace

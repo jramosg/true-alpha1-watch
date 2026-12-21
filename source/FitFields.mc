@@ -30,7 +30,7 @@ import Toybox.WatchUi;
 // SESSION (written once at the end, refreshed every few seconds):
 //   4 alpha1_avg, 5 time_below_vt1_s, 6 time_below_vt2_s, 7 valid_pct,
 //  12 warmup_a1, 13 warmup_readiness
-// LAP (written once t_lap >= 120 s, reset on onTimerLap()):
+// LAP (written once t_lap >= 120 s, reset on lap or workout step):
 //   9 lap_alpha1_avg, 10 lap_alpha1_end
 //
 // alpha1 and artifact_pct are written every second, with the sentinel when
