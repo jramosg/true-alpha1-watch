@@ -1920,3 +1920,11 @@ function t_bike_alpha_cadence_expiry(logger as Test.Logger) as Boolean {
     t.near("exact expiry", c.alphaAvg(73, 60), -1.0f, 0.001f);
     return t.report("bike_alpha_cadence_expiry", logger);
 }
+
+(:test)
+function t_workout_step_lap(logger as Test.Logger) as Boolean {
+    var field = new Alpha1Field(new FitFields(null, true, false));
+    var ok = field.checkWorkoutReset();
+    field.dispose();
+    return ok;
+}
