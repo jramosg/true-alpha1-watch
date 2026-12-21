@@ -1,0 +1,5 @@
+Versión 1.2.4
+
+• Mejorada la recuperación BLE tras intervalos RR ausentes, respetando las preferencias de alertas al bloquear la preparación y mejorando los colores y márgenes del bisel.
+• Ajustes de Connect IQ agrupados en secciones más claras, rangos de preparación alineados y textos en español unificados.
+• Ajustes de línea base enlazados al portal unificado TRUE LABS (https://truelabs.jonramos.dev/alpha1/es/).

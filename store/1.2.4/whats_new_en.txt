@@ -1,0 +1,5 @@
+Version 1.2.4
+
+• Improved BLE recovery after missing RR intervals, respected alert preferences on readiness lock, and refined readiness colors and bezel safety.
+• Grouped Connect IQ settings into clearer sections, aligned readiness bounds, and unified Spanish copy.
+• Linked baseline settings to the unified TRUE LABS portal (https://truelabs.jonramos.dev/alpha1/en/).
