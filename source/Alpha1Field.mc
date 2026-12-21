@@ -266,6 +266,8 @@ class Alpha1Field extends WatchUi.DataField {
         s.sBleDrop = WatchUi.loadResource(Rez.Strings.StatusBleDrop) as String;
         s.sBleFilter = WatchUi.loadResource(Rez.Strings.StatusBleFilter)
             as String;
+        s.sBleContact = WatchUi.loadResource(Rez.Strings.StatusBleContact)
+            as String;
         s.sUnitBpm = WatchUi.loadResource(Rez.Strings.UnitBpm) as String;
         s.sUnitPaceKm = WatchUi.loadResource(Rez.Strings.UnitPaceKm) as String;
         s.sUnitPaceMi = WatchUi.loadResource(Rez.Strings.UnitPaceMi) as String;
@@ -563,7 +565,8 @@ class Alpha1Field extends WatchUi.DataField {
             return;
         }
         _lastEvalCount = ec;
-        var valid = _engine.isValid() && !_stale;
+        var valid = _engine.isValid() && !_stale
+            && _sensors.getStatus() != StrapStatus.CONTACT_LOST;
         if (!valid) {
             _vt1BelowRun = 0;
             _vt2BelowRun = 0;
@@ -613,7 +616,8 @@ class Alpha1Field extends WatchUi.DataField {
 
     private function refresh(info as Activity.Info) as Void {
         var st = _st;
-        var valid = _engine.isValid() && !_stale;
+        var valid = _engine.isValid() && !_stale
+            && _sensors.getStatus() != StrapStatus.CONTACT_LOST;
         st.valid = valid;
         st.alpha1 = _engine.getAlpha1();
         st.transitional = valid && _engine.isTransitional();
@@ -845,6 +849,9 @@ class Alpha1Field extends WatchUi.DataField {
     // The reason shown instead of the value (alpha1 is "--" then).
     private function statusText() as String {
         var st = _st;
+        if (_sensors.getStatus() == StrapStatus.CONTACT_LOST) {
+            return st.sBleContact;
+        }
         if (_engine.getTotalBeats() == 0) {
             if (_sensors.getStatus() == StrapStatus.NO_RR) {
                 return st.sNoRr;
