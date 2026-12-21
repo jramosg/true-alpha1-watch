@@ -98,7 +98,7 @@ class Alpha1Field extends WatchUi.DataField {
     private var _cLapAlphaVal as String = "--";
     private var _cAlphaAvgVal as String = "--";
 
-    public function initialize() {
+    public function initialize(fit as FitFields?) {
         DataField.initialize();
         for (var i = 0; i < Limits.TREND_N; i += 1) {
             _trendBuf[i] = 0.0f;
@@ -108,7 +108,8 @@ class Alpha1Field extends WatchUi.DataField {
         }
         _cfg = Settings.load();
         _sensors = new SensorManager(_queue, _cfg);
-        _fit = new FitFields(self, _cfg.writeFitRr, _cfg.fitInvalid);
+        _fit = (fit != null) ? fit
+            : new FitFields(self, _cfg.writeFitRr, _cfg.fitInvalid);
         _beats = new BeatFeed(_queue, _engine);
         loadStrings();
         applyConfig();
@@ -203,6 +204,12 @@ class Alpha1Field extends WatchUi.DataField {
         _everCadence = false;
     }
 
+    // A timed workout step can end without a timer lap notification.
+    // Both events may arrive together; resetting twice adds no samples.
+    public function onWorkoutStepComplete() as Void {
+        onTimerLap();
+    }
+
     public function onTimerLap() as Void {
         try {
             _lapSec = 0;
@@ -217,11 +224,36 @@ class Alpha1Field extends WatchUi.DataField {
             _cLapAlphaVal = "--";
             _st.lapAlpha1 = -1.0f;
             _st.lapText = "";
+            _st.bikeCardVals[2] = "--";
+            _st.bikeCardColors[2] = 3;
             _st.bikeCardVals[3] = "--";
             _st.bikeCardColors[3] = 3;
             _fit.writeLap(Limits.FIT_NONE, Limits.FIT_NONE);
         } catch (ex) {
         }
+    }
+
+    (:debug)
+    public function checkWorkoutReset() as Boolean {
+        _lapSec = 180;
+        _lapCount = 1;
+        _lapSum = 0.6f;
+        _lapEndCount = 3;
+        _bike.lapAddPower(300);
+        _lastTimerMs = 180000;
+        _lastElapsedDist = 1500.0f;
+        onWorkoutStepComplete();
+        if (_lapSec != 0 || _lapCount != 0 || _lapSum != 0.0f
+                || _lapEndCount != 0 || _bike.lapPowerSeconds() != 0
+                || _lapStartMs != 180000 || _lapStartDist != 1500.0f) {
+            return false;
+        }
+        _lapSec = 45;
+        _bike.lapAddPower(100);
+        onWorkoutStepComplete();
+        onTimerLap();
+        _bike.lapAddPower(250);
+        return _lapSec == 0 && _bike.lapPower() == 250.0f;
     }
 
     public function onTimerStop() as Void {
