@@ -1,4 +1,4 @@
-# TrueAlpha1 — Garmin Connect IQ Upload Guide
+# TrueAlpha1 Garmin Connect IQ upload guide
 
 Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.garmin.com/en-US/developer/upload).
 
@@ -10,7 +10,7 @@ Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.ga
 
 ---
 
-## Step 1 — App Package (`.iq`)
+## Step 1. App package (`.iq`)
 
 Upload the compiled multi-device release package:
 - **File:** [bin/TrueAlpha1.iq](../bin/TrueAlpha1.iq) (`5.2 MB`, 93 supported Garmin watches, EN + ES)
@@ -21,7 +21,7 @@ Upload the compiled multi-device release package:
 
 ---
 
-## Step 2 — Store Details & Metadata
+## Step 2. Store details and metadata
 
 | Portal Field | Value |
 |---|---|
@@ -33,7 +33,7 @@ Upload the compiled multi-device release package:
 | **Supported Languages** | `English`, `Spanish` |
 | **Version** | the one in `manifest.xml` (currently `1.1.0`) |
 
-### Descriptions & Release Notes (Plain Text — No Markdown)
+### Descriptions and release notes (plain text, no Markdown)
 Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit** per field. The descriptions keep the *Data Recording = Every Second* (Smart Recording) and pause `GAP` notes. Paste from the folder of the version you upload (`tests/verify_project.py` checks the limit), either the four files or the single `PASTE_IN_PORTAL.txt`:
 - **English Description:** `store/<version>/description_en.txt`
 - **Spanish Description:** `store/<version>/description_es.txt`
@@ -45,7 +45,7 @@ Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit
 
 ---
 
-## Step 3 — Store Images (All Sized & Compressed Within Garmin Limits)
+## Step 3. Store images (all sized and compressed within Garmin limits)
 
 Every image is opaque `RGB` (no alpha channel) and sized strictly below Garmin's portal caps (`300 KB` Cover, `2 MB` Hero, `150 KB` Screen Images):
 
@@ -60,7 +60,7 @@ Every image is opaque `RGB` (no alpha channel) and sized strictly below Garmin's
 | **Screen Image 4** (3 Adaptive Layouts) | [store/screen_4_adaptive_layouts.jpg](screen_4_adaptive_layouts.jpg) | `720 × 720 px` (JPG) | `150 KB` |
 | **Screen Image 5** (FIT Audit & Dual Radio) | [store/screen_5_fit_audit_dual_radio.jpg](screen_5_fit_audit_dual_radio.jpg) | `720 × 720 px` (JPG) | `150 KB` |
 
-### Edge (bike) screen images — from version 1.1.0
+### Edge (bike) screen images from version 1.1.0
 
 Real Connect IQ simulator captures of the Edge 540 (replayed test data, not a ride), composed to 720 × 720 JPG by `scripts/render_edge_store_assets.py` from the raw captures in `store/edge/`. They show the bike set (power, lap power, lap α1, α1 over the last 3 min). Upload them as Screen Images 6 to 9 only together with the build that contains the bike set; the footnote on each image says it is a simulator capture. They are not real-device photos: replace them with captures from the Edge 540 when you have them.
 
@@ -99,9 +99,9 @@ python3 scripts/render_store_assets.py
 Use the current Lab links in place of the old standalone domain. Keep the
 published listings in the version directories unchanged.
 
-- EN — Upload your FIT file at https://truelabs.jonramos.dev/alpha1/en/ and copy
+- EN. Upload your FIT file at https://truelabs.jonramos.dev/alpha1/en/ and copy
   your baseline into the Connect IQ settings. For morning HRV, try the optional
   TrueHRV watch app at https://truelabs.jonramos.dev/en/.
-- ES — Sube tu FIT a https://truelabs.jonramos.dev/alpha1/es/ y copia tu línea
+- ES. Sube tu FIT a https://truelabs.jonramos.dev/alpha1/es/ y copia tu línea
   base en los ajustes de Connect IQ. Para medir la VFC por la mañana, puedes
   usar la app de reloj TrueHRV en https://truelabs.jonramos.dev/es/.
