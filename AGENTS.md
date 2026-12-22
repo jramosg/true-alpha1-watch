@@ -1,6 +1,6 @@
 # Repository Instructions (`true-alpha1-watch`)
 
-## Local Python Checks (CI Parity)
+## Local Python checks (CI parity)
 
 Run the same Ruff checks enforced by `.github/workflows/ci.yml` before opening a pull request:
 
@@ -10,7 +10,7 @@ ruff check tests scripts research/dfa
 ruff format --check tests scripts research/dfa
 ```
 
-## Cutting Releases
+## Cutting releases
 
 Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store release:
 
@@ -19,7 +19,7 @@ Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store releas
 - **Major (`vX+1.0.0`)**: breaking FIT field changes or major engine/UX overhauls.
 - **Skip a release** for docs-only updates, sample FIT uploads, or internal CI/test chores that do not ship a new `.iq` package.
 
-### Release Checklist
+### Release checklist
 1. Ensure `main` passes `tests/verify_project.py` and the Monkey C / Python reference tests.
 2. Update version metadata and store notes/changelog (`docs/`, `store/`) before tagging.
 3. Build and validate the `.iq` export for Connect IQ Store submission.
