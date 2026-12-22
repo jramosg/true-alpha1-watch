@@ -34,11 +34,11 @@ evaluación completada. `transitional` (sección 5.1) **no oculta** el valor: lo
 escribe como booleano por registro en el FIT; solo tiene significado cuando `show == true`.
 
 **Rango de uso evaluado.** El detector (sección 4) y la puerta (sección 5) se ajustaron y evaluaron solo con FC media de
-carrera: 110–185 lpm en desarrollo, 100–195 lpm en *held-out* y 100–190 lpm en el estudio de cambios de FC
+carrera: 110-185 lpm en desarrollo, 100-195 lpm en *held-out* y 100-190 lpm en el estudio de cambios de FC
 (`REPORT.md`, sección 5). Por debajo de ~100 lpm (calentamiento, caminar, pausas) no está validado: en los registros
-reales en reposo (FC media 46–50 lpm, RSA con DE ≈ 8 % del RR) el detector marcó en falso hasta 18 de 86 latidos limpios.
+reales en reposo (FC media 46-50 lpm, RSA con DE ≈ 8 % del RR) el detector marcó en falso hasta 18 de 86 latidos limpios.
 Esas ventanas superan el 3 % de artefactos y el campo muestra `--`, lo cual es aceptable pero significa que **el campo
-puede quedarse en `--` por debajo de ese rango**. Los latidos ectópicos con prematuridad del 10–15 %, que quedan dentro de
+puede quedarse en `--` por debajo de ese rango**. Los latidos ectópicos con prematuridad del 10-15 %, que quedan dentro de
 `TAU_MIN = 0.15`, se detectan desde esta versión con la regla del par compensado (sección 4.4.1; sensibilidad 83 % en
 *held-out*, `results/ectopic.txt`); por debajo de ~8 % de prematuridad siguen sin detectarse. Con FC < ~100 lpm y RSA fuerte
 (amplitud > ~8 % del RR) el detector sigue sobrecorrigiendo: la apertura del suelo a FC baja (sección 4.4.2) está
@@ -354,7 +354,7 @@ ventana aún no contiene la unión, pero termina antes del hueco. Resultado: **n
 (comprobado en `tests/test_dfa.py` y en *held-out*: 0 de 2 051 y 0 de 1 461 ventanas sin marcar). `transitional` se calcula
 aunque la ventana no se muestre.
 
-**Puerta.** Entre las reglas 4 y 5 de la sección 5: «4b. `jover` → `gaps`». Además, `gaps` si en E4 alguna escala no conserva
+**Puerta.** Entre las reglas 4 y 5 de la sección 5: «4b. `jover` da `gaps`». Además, `gaps` si en E4 alguna escala no conserva
 suficientes cajas (abajo).
 
 **E1-E3 sin cambios** (opción (b) de las evaluadas: *smoothness priors* sobre toda la ventana, como si los latidos de la
@@ -444,7 +444,7 @@ corto: tratar el valor con cautela»: suprime las alertas y las estadísticas de
 campo FIT.
 
 El marcador se calcula para toda ventana, pero se independiza de la puerta: no cambia `show`, `reason` ni `alpha1`. En
-pantalla, si `show && transitional`, se muestra el valor con un marcador de texto (p. ej. `~`) además del color; en el
+pantalla, si `show && transitional`, se muestra el valor con un marcador de texto (por ejemplo `~`) además del color; en el
 FIT se escribe `transitional` (booleano por registro, valor de la última evaluación). Regla y umbral elegidos solo en el
 conjunto de desarrollo (`results/transitional.txt`): en *held-out*, sensibilidad 91.1 % para ventanas cuyo alpha1 se
 desvía más de 0.10 por el cambio de FC y 3.8 % de marcas en ventanas estables o de rampa lenta.
@@ -454,11 +454,11 @@ El mismo recorrido de P0 extrae las uniones de los huecos cortos y enmascara la 
 
 Puerta, en este orden (la primera que se cumple da la razón; la regla «4b» de 4.6.1 va entre la 4 y la 5):
 
-1. `!full` → `warmup` (aún no hay 120 s de RR corregido desde el último `markGap`).
-2. `n < N_MIN` → `few_beats` (FC media < 50 lpm en la ventana).
-3. `artPct >= ART_MAX_PCT` → `artifacts`.
-4. `best > RUN_MAX` → `burst`.
-5. Si no, se calcula alpha1 (sección 6); si `F^2(n) <= MS_MIN` en alguna escala o `n / 16 < 1` → `degenerate`.
+1. `!full` da `warmup` (aún no hay 120 s de RR corregido desde el último `markGap`).
+2. `n < N_MIN` da `few_beats` (FC media < 50 lpm en la ventana).
+3. `artPct >= ART_MAX_PCT` da `artifacts`.
+4. `best > RUN_MAX` da `burst`.
+5. Si no, se calcula alpha1 (sección 6); si `F^2(n) <= MS_MIN` en alguna escala o `n / 16 < 1` da `degenerate`.
 6. Si no, `ok`, `show = true`.
 
 Tamaño máximo de ventana: a 220 lpm, 120 s contienen 440 latidos; el anillo admite 480 (240 lpm). Si hubiera más de
@@ -592,7 +592,7 @@ Los vectores 19 (ectópicos leves 10-15 %, 1.5 %: marcados `ECTOPIC`, valor most
 (2 latidos `ECTOPIC` aislados y valor mostrado en las ocho evaluaciones: con los `ECTOPIC` fuera de `ref` tenía 12 marcados
 y la última evaluación era `artifacts`; regenerado con la regla de `accept()` de 4.5, igual que el 12 de ruido uniforme). El vector 08 se regeneró con la regla 4.4.1: el par con
 prematuridad ~16 % de los latidos 133-134, antes `OK` + `OUTLIER`, ahora `ECTOPIC` + `ECTOPIC` (primera evaluación: alpha1
-0.610 -> 0.664).
+0.610 a 0.664).
 Los vectores 24-28 ejercitan el hueco corto de 4.6.1 con la configuración por defecto (sin `config`; todos llevan `input.mark_gap_ms`):
 el 24 (un hueco de 4.4 s a 150 lpm: ventana conservada, alpha1 mostrado al instante y **`transitional = true` en todas las evaluaciones
 posteriores**, `false` antes), el 25 (la misma entrada con `mark_gap_ms = -1`: hueco de longitud desconocida, reinicio duro, `warmup`
