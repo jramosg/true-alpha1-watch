@@ -1,4 +1,4 @@
-TrueAlpha1 brings live DFA α1 (Detrended Fluctuation Analysis short-term fractal scaling exponent, scales 4–16 over a 120 s window) to your Garmin watch while running, with strict artifact handling, lap metrics that exclude the previous lap, threshold alerts that wait for stable readings, and full raw-RR logging in the FIT file.
+TrueAlpha1 brings live DFA α1 (Detrended Fluctuation Analysis short-term fractal scaling exponent, scales 4-16 over a 120 s window) to your Garmin watch while running, with strict artifact handling, lap metrics that exclude the previous lap, threshold alerts that wait for stable readings, and full raw-RR logging in the FIT file.
 
 BETA: WHAT IS AND IS NOT VERIFIED
 • Done: bit-exact with the project's float32 reference on 28 test vectors and a 10-minute stream; 56 simulator unit tests; synthetic RR data.
@@ -16,7 +16,7 @@ A causal median/MAD classifier reconstructs missed, extra and ectopic beats whil
 A sudden sprint, hill surge or interval jump inflates DFA α1 for ~2 minutes. TrueAlpha1 detects rapid heart-rate shifts in the window and marks the zone with "~" (transitional = 1 in FIT), so a transient spike is less likely to pass for easy Zone 2. It flags the value; it does not correct it.
 
 4. Uncontaminated Lap α1 (lap_alpha1_avg & lap_alpha1_end)
-A naive lap average mixes the first 120 s of a new lap with beats from the previous lap. TrueAlpha1 discards them before computing lap_alpha1_avg and also logs lap_alpha1_end (mean of the last non-transitional evaluations). Made for 4–6 minute VT1/VT2 step tests.
+A naive lap average mixes the first 120 s of a new lap with beats from the previous lap. TrueAlpha1 discards them before computing lap_alpha1_avg and also logs lap_alpha1_end (mean of the last non-transitional evaluations). Made for 4-6 minute VT1/VT2 step tests.
 
 5. Live Trend Arrow + Smart Vibration Alerts
 See whether α1 is rising, steady or drifting down before VT1. Optional vibration alerts (Off / Below VT1 / Below VT1 and VT2) fire after 3 consecutive non-transitional evaluations (~30 s), with hysteresis and a 60 s cooldown.
@@ -34,6 +34,6 @@ Records 11 developer fields in your .fit file: per-second alpha1, artifact_pct, 
 
 REQUIREMENTS & WEB LAB
 • Chest strap with RR intervals (Polar H10/H9, Garmin HRM-Pro); wrist optical HR cannot be used. BLE tip: if already paired via BLE, unpair or use ANT+.
-• Warm-up: ~2 min running for first 120 s window. Tuned on synthetic data for running HR (100–195 bpm; below ~100 bpm often shows "--").
+• Warm-up: ~2 min running for first 120 s window. Tuned on synthetic data for running HR (100-195 bpm; below ~100 bpm often shows "--").
 • FIT note: Raw RR needs Data Recording = Every Second (Smart Recording loses beats). Own field names; no-alpha1 seconds use FIT-invalid (-1.0 audit option); Strava strips developer fields.
 • Web Lab (Free Beta): Analyze .fit workouts (HRVT1/HRVT2 thresholds, f32 vs f64, trends) at https://truealpha1.jonramos.dev

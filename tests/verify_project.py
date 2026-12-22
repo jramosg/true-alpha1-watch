@@ -7,7 +7,7 @@ the TrueHRV receivers that must survive), the DFA engine against
 research/dfa/SPEC.md (constants, reason and verdict codes, scale formulas, no
 allocation, recursion or unbounded loop in the hot path, one phase per tick),
 the unit-test data converter and version consistency. It does not compile
-anything; `--build` additionally compiles a release .prg and checks that
+anything; `--build` also compiles a release .prg and checks that
 neither the replay nor any test code is in it (needs the Connect IQ SDK and a
 key in $CONNECTIQ_KEY).
 

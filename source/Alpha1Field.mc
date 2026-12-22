@@ -1048,7 +1048,7 @@ class Alpha1Field extends WatchUi.DataField {
     }
 
     // Native Garmin DataFieldAlert banner (Performance Condition style),
-    // shown once when warm-up readiness locks — even on other data screens.
+    // shown once when warm-up readiness locks, even on other data screens.
     private function showReadinessAlert() as Void {
         if (!(self has :showAlert)) {
             return;
