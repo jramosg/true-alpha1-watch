@@ -1,4 +1,4 @@
-Version 1.2.1 — Artifact fix
+Version 1.2.1. Artifact fix
 
-• Fixes a strap timing glitch: a beat detected late followed by a short one (for example 475 and 378 ms in a 425 ms rhythm) could pull α1 down to about 0.3 for two minutes and count that time as above HRVT2. The artifact corrector now repairs this long-short pair the same way it already repaired a premature beat and its pause. On the run where it showed up, α1 in that stretch went from 0.29–0.58 to 0.58–0.94.
-• Checked on 11 real activities (about 95,000 beats): the new rule only fired on that glitch and left every other reading unchanged.
+• Fixes a strap timing glitch. A beat detected late followed by a short one (for example 475 and 378 ms in a 425 ms rhythm) could pull α1 down to about 0.3 for two minutes and count that time as above HRVT2. The artifact corrector now repairs this long-short pair the same way it already repaired a premature beat and its pause. On the run where it showed up, α1 in that stretch went from 0.29-0.58 to 0.58-0.94.
+• Checked on 11 real activities (about 95,000 beats). The new rule only fired on that glitch and left every other reading unchanged.

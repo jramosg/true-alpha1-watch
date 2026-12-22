@@ -1195,10 +1195,10 @@ def build_screen_5_html() -> str:
           <span style="font-size:12px; font-weight:600; color:#94A3B8;">Beat-by-Beat Audit Trail</span>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; font-size:13.5px; color:#E2E8F0;">
-          <div><strong style="color:#FFFFFF;">alpha1</strong> <span style="color:#94A3B8;">— float (FIT-invalid if none)</span></div>
-          <div><strong style="color:#FFFFFF;">artifact_pct</strong> <span style="color:#94A3B8;">— 120s window %</span></div>
-          <div><strong style="color:#FFFFFF;">transitional</strong> <span style="color:#94A3B8;">— 0 / 1 HR surge flag</span></div>
-          <div><strong style="color:#FFFFFF;">rr_ticks[6]</strong> <span style="color:#94A3B8;">— raw RR (1/1024 s)</span></div>
+          <div><strong style="color:#FFFFFF;">alpha1</strong> <span style="color:#94A3B8;">: float (FIT-invalid if none)</span></div>
+          <div><strong style="color:#FFFFFF;">artifact_pct</strong> <span style="color:#94A3B8;">: 120s window %</span></div>
+          <div><strong style="color:#FFFFFF;">transitional</strong> <span style="color:#94A3B8;">: 0 / 1 HR surge flag</span></div>
+          <div><strong style="color:#FFFFFF;">rr_ticks[6]</strong> <span style="color:#94A3B8;">: raw RR (1/1024 s)</span></div>
         </div>
         <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.12); font-size:12.5px; color:#CBD5E1;">
           <strong style="color:#FFFFFF;">rr_flag[6]</strong> verdicts:
@@ -1222,10 +1222,10 @@ def build_screen_5_html() -> str:
         <div style="padding:15px 18px; border-radius:16px; background:rgba(13,25,39,0.90); border:1px solid rgba(148,163,184,0.20);">
           <div style="font-size:13.5px; font-weight:800; color:#38BDF8; letter-spacing:0.8px; margin-bottom:8px;">SESSION SUMMARY</div>
           <div style="font-size:13px; color:#E2E8F0; line-height:1.52;">
-            <div><strong style="color:#FFFFFF;">alpha1_avg</strong> <span style="color:#94A3B8;">— session mean</span></div>
-            <div><strong style="color:#FFFFFF;">time_below_vt1_s</strong> <span style="color:#94A3B8;">— sec &lt; VT1</span></div>
-            <div><strong style="color:#FFFFFF;">time_below_vt2_s</strong> <span style="color:#94A3B8;">— sec &lt; VT2</span></div>
-            <div><strong style="color:#FFFFFF;">valid_pct</strong> <span style="color:#94A3B8;">— % valid window</span></div>
+            <div><strong style="color:#FFFFFF;">alpha1_avg</strong> <span style="color:#94A3B8;">: session mean</span></div>
+            <div><strong style="color:#FFFFFF;">time_below_vt1_s</strong> <span style="color:#94A3B8;">: sec &lt; VT1</span></div>
+            <div><strong style="color:#FFFFFF;">time_below_vt2_s</strong> <span style="color:#94A3B8;">: sec &lt; VT2</span></div>
+            <div><strong style="color:#FFFFFF;">valid_pct</strong> <span style="color:#94A3B8;">: % valid window</span></div>
           </div>
         </div>
       </div>
