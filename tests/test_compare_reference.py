@@ -13,6 +13,7 @@ with a synthetic RR series from research/dfa/gen.py, evaluated like the
 watch does (one value held between evaluations); the "reference" is the same
 beats on another clock. This tests the comparison code, not physiology.
 """
+
 import contextlib
 import io
 import json
@@ -21,8 +22,8 @@ import sys
 import tempfile
 import traceback
 import types
-from datetime import datetime, timedelta, timezone
-from functools import lru_cache
+from datetime import UTC, datetime, timedelta
+from functools import cache
 
 import numpy as np
 
@@ -37,13 +38,13 @@ import gen as G  # noqa: E402
 
 try:
     import fitdecode
-except ImportError:                  # stub: only what the reader touches
+except ImportError:  # stub: only what the reader touches
     fitdecode = types.ModuleType("fitdecode")
     fitdecode.FIT_FRAME_DATAMESG = 1
     fitdecode.FitReader = None
     sys.modules["fitdecode"] = fitdecode
 
-T0 = datetime(2026, 12, 1, 8, 0, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 12, 1, 8, 0, 0, tzinfo=UTC)
 
 
 # ------------------------------------------------------------- fixtures
@@ -62,19 +63,26 @@ def sim_watch(wt, wrr, gap_before, refresh_s):
             i += 1
         if tau % refresh_s == 0:
             a, _reason, _n, p, t = pipe.evaluate()
-            cur = ((np.nan, np.nan, False) if a is None else (a, p, t))
+            cur = (np.nan, np.nan, False) if a is None else (a, p, t)
         ts.append(tau)
         a1.append(cur[0])
         art.append(cur[1])
         tr.append(cur[2])
     flags = np.asarray(pipe.all_raw_flags(), int)[:i]
-    return (np.array(ts, float), np.array(a1), np.array(art),
-            np.array(tr, bool), flags, i)
+    return (
+        np.array(ts, float),
+        np.array(a1),
+        np.array(art),
+        np.array(tr, bool),
+        flags,
+        i,
+    )
 
 
-@lru_cache(maxsize=None)
-def make_pair(seed=7, dur=600, shift=7.5, art_pct=0.0, hole=None,
-              trim_end=30.0, refresh_s=1):
+@cache
+def make_pair(
+    seed=7, dur=600, shift=7.5, art_pct=0.0, hole=None, trim_end=30.0, refresh_s=1
+):
     """Reference beats and a watch that started `shift` s later, stopped
     `trim_end` s earlier and (optionally) lost the beats in `hole`."""
     rng = np.random.default_rng(seed)
@@ -98,8 +106,7 @@ def make_pair(seed=7, dur=600, shift=7.5, art_pct=0.0, hole=None,
 
 
 def shifted_bias(w, delta):
-    return C.Watch(w.beat_t, w.rr, w.flag, w.a1_t, w.a1 + delta, w.art,
-                   w.trans)
+    return C.Watch(w.beat_t, w.rr, w.flag, w.a1_t, w.a1 + delta, w.art, w.trans)
 
 
 # ---------------------------------------------- offset, bias, bias detection
@@ -198,14 +205,14 @@ def test_artifact_flags_match_the_causal_corrector():
 # --------------------------------------------------------------- helpers
 def test_downward_crossings_and_hysteresis():
     t = np.arange(0.0, 300.0, 5.0)
-    a = 0.9 - 0.3 * t / 300.0           # crosses 0.75 at t = 150
+    a = 0.9 - 0.3 * t / 300.0  # crosses 0.75 at t = 150
     ev = C.downward_crossings(t, a, 0.75)
     assert len(ev) == 1 and 150.0 <= ev[0] <= 160.0, ev
     # noise around the threshold must not create a string of events
     noisy = np.where(np.arange(len(t)) % 2 == 0, 0.76, 0.74)
     assert C.downward_crossings(t, noisy, 0.75) == []
     nan_a = a.copy()
-    nan_a[31:34] = np.nan               # invalid points break the run
+    nan_a[31:34] = np.nan  # invalid points break the run
     assert len(C.downward_crossings(t, nan_a, 0.75)) <= 1
 
 
@@ -237,23 +244,29 @@ def test_reference_reader_formats():
     assert np.allclose(r.rr, rr)
     assert np.allclose(r.beat_t, np.cumsum(rr) / 1000.0)
     r = C.read_reference("\n".join(f"{v / 1000:.3f}" for v in rr))
-    assert np.allclose(r.rr, rr, atol=0.6) and any("seconds" in n
-                                                   for n in r.notes)
+    assert np.allclose(r.rr, rr, atol=0.6) and any("seconds" in n for n in r.notes)
     t = 100.0 + np.cumsum(rr) / 1000.0
-    rows = "\n".join(f"{a:.3f},{b:.0f}" for a, b in zip(t, rr))
+    rows = "\n".join(f"{a:.3f},{b:.0f}" for a, b in zip(t, rr, strict=True))
     r = C.read_reference("Time (s),RR (ms)\n" + rows)
-    assert np.allclose(r.rr, rr) and np.allclose(np.diff(r.beat_t),
-                                                 rr[1:] / 1000.0, atol=1e-6)
-    r = C.read_reference("time_ms;rr_ms\n" + "\n".join(
-        f"{1.7e12 + a * 1000:.0f};{b:.0f}" for a, b in zip(t, rr)))
-    assert np.allclose(r.rr, rr) and np.allclose(np.diff(r.beat_t),
-                                                 rr[1:] / 1000.0, atol=1e-3)
-    r = C.read_reference(rows.replace(",", "\t"))      # headerless 2 cols
+    assert np.allclose(r.rr, rr) and np.allclose(
+        np.diff(r.beat_t), rr[1:] / 1000.0, atol=1e-6
+    )
+    r = C.read_reference(
+        "time_ms;rr_ms\n"
+        + "\n".join(
+            f"{1.7e12 + a * 1000:.0f};{b:.0f}" for a, b in zip(t, rr, strict=True)
+        )
+    )
+    assert np.allclose(r.rr, rr) and np.allclose(
+        np.diff(r.beat_t), rr[1:] / 1000.0, atol=1e-3
+    )
+    r = C.read_reference(rows.replace(",", "\t"))  # headerless 2 cols
     assert np.allclose(r.rr, rr)
     r = C.read_reference("# Elite HRV export\n" + _rr_text(rr))
     assert len(r.rr) == 60
-    iso = "\n".join(f"2026-12-01T08:00:{i % 60:02d}.000;{i};{b:.0f}"
-                    for i, b in enumerate(rr))
+    iso = "\n".join(
+        f"2026-12-01T08:00:{i % 60:02d}.000;{i};{b:.0f}" for i, b in enumerate(rr)
+    )
     r = C.read_reference("Phone timestamp;HR [bpm];RR-interval [ms]\n" + iso)
     assert np.allclose(r.rr, rr) and any("not numeric" in n for n in r.notes)
     for bad in ("", "abc\ndef\n", "1\n2\n3\n"):
@@ -267,8 +280,10 @@ def test_reference_reader_formats():
 def test_reference_gap_from_time_column_splits_segments():
     rr = np.full(200, 800.0)
     t = np.cumsum(rr) / 1000.0
-    t[100:] += 30.0                       # 30 s hole in the time column
-    txt = "time,rr\n" + "\n".join(f"{a:.3f},{b:.0f}" for a, b in zip(t, rr))
+    t[100:] += 30.0  # 30 s hole in the time column
+    txt = "time,rr\n" + "\n".join(
+        f"{a:.3f},{b:.0f}" for a, b in zip(t, rr, strict=True)
+    )
     r = C.read_reference(txt)
     assert C.seg_bounds(r.beat_t, r.rr) == [(0, 100), (100, 200)]
 
@@ -287,16 +302,18 @@ class _Frame:
         self.fields = [_Field(k, v) for k, v in values.items()]
 
 
-def _record(t_s, rr=None, flags=None, a1=-1.0, art=-1.0, trans=0,
-            ticks=None):
-    vals = {"timestamp": T0 + timedelta(seconds=float(t_s)),
-            "heart_rate": 150, "alpha1": a1, "artifact_pct": art,
-            "transitional": trans}
+def _record(t_s, rr=None, flags=None, a1=-1.0, art=-1.0, trans=0, ticks=None):
+    vals = {
+        "timestamp": T0 + timedelta(seconds=float(t_s)),
+        "heart_rate": 150,
+        "alpha1": a1,
+        "artifact_pct": art,
+        "transitional": trans,
+    }
     if rr is not None:
         n = len(rr)
         vals["rr_ms"] = list(rr) + [0] * (6 - n)
-        vals["rr_flag"] = list(flags or [0] * n) + [0] * (
-            6 - len(flags or rr))
+        vals["rr_flag"] = list(flags or [0] * n) + [0] * (6 - len(flags or rr))
     if ticks is not None:
         vals["rr_ticks"] = list(ticks)
     return _Frame("record", **vals)
@@ -317,9 +334,12 @@ def _steady(a, b):
 
 
 def test_fit_reader_fields_and_sentinels():
-    frames = [_record(0, [500.0, 500.0], [0, 3], a1=-1.0, art=-1.0),
-              _record(1, [510.0], [4], a1=0.82, art=1.5, trans=1),
-              _record(2), _FrameNoDev(3)]
+    frames = [
+        _record(0, [500.0, 500.0], [0, 3], a1=-1.0, art=-1.0),
+        _record(1, [510.0], [4], a1=0.82, art=1.5, trans=1),
+        _record(2),
+        _FrameNoDev(3),
+    ]
     with fake_fit(frames):
         w = C.read_watch_fit(b"")
     assert w.rr.tolist() == [500.0, 500.0, 510.0]
@@ -330,9 +350,8 @@ def test_fit_reader_fields_and_sentinels():
     assert w.trans.tolist()[:2] == [False, True]
 
 
-def _FrameNoDev(t):                      # a plain record without TA1 fields
-    return _Frame("record", timestamp=T0 + timedelta(seconds=t),
-                  heart_rate=150)
+def _FrameNoDev(t):  # a plain record without TA1 fields
+    return _Frame("record", timestamp=T0 + timedelta(seconds=t), heart_rate=150)
 
 
 def test_fit_reader_pause_with_and_without_gap_marker():
@@ -343,7 +362,7 @@ def test_fit_reader_pause_with_and_without_gap_marker():
         plain = C.read_watch_fit(b"")
     for w in (marked, plain):
         step = np.diff(w.beat_t)
-        assert abs(step.max() - 21.0) < 0.1, step.max()      # one gap
+        assert abs(step.max() - 21.0) < 0.1, step.max()  # one gap
         assert (step > 1.0).sum() == 1
         assert C.seg_bounds(w.beat_t, w.rr) == [(0, 60), (60, len(w.rr))]
     assert any("GAP marker" in n for n in marked.notes)
@@ -357,14 +376,18 @@ def test_fit_reader_prefers_rr_ticks_over_rr_ms():
     ms = [float(round(t * 1000.0 / 1024.0)) for t in tk]
     exact = [t * 1000.0 / 1024.0 for t in tk]
     assert ms != exact
-    ok = [_record(0, ms, ticks=tk + [0, 0]),          # ticks win
-          _record(1, ms, [0, 6, 0, 0], ticks=[800, 0, 802, 803, 0, 0])]
+    ok = [
+        _record(0, ms, ticks=tk + [0, 0]),  # ticks win
+        _record(1, ms, [0, 6, 0, 0], ticks=[800, 0, 802, 803, 0, 0]),
+    ]
     with fake_fit(ok):
         w = C.read_watch_fit(b"")
-    assert w.rr.tolist() == exact + [800 * 1000.0 / 1024.0,
-                                     802 * 1000.0 / 1024.0,
-                                     803 * 1000.0 / 1024.0], w.rr
-    assert w.flag.tolist() == [0, 0, 0, 0, 0, 0, 0]   # the GAP slot is skipped
+    assert w.rr.tolist() == exact + [
+        800 * 1000.0 / 1024.0,
+        802 * 1000.0 / 1024.0,
+        803 * 1000.0 / 1024.0,
+    ], w.rr
+    assert w.flag.tolist() == [0, 0, 0, 0, 0, 0, 0]  # the GAP slot is skipped
     # A record whose ticks have another slot count falls back to rr_ms, and a
     # file without rr_ticks reads as before.
     odd = [_record(0, ms, ticks=tk), _record(1, ms)]
@@ -377,8 +400,11 @@ def test_fit_reader_prefers_rr_ticks_over_rr_ms():
     assert "rr_ms" not in [f.name for f in only[0].fields]
     with fake_fit(only):
         w = C.read_watch_fit(b"")
-    assert w.rr.tolist() == [800 * 1000.0 / 1024.0, 802 * 1000.0 / 1024.0,
-                             803 * 1000.0 / 1024.0], w.rr
+    assert w.rr.tolist() == [
+        800 * 1000.0 / 1024.0,
+        802 * 1000.0 / 1024.0,
+        803 * 1000.0 / 1024.0,
+    ], w.rr
     # An invalid tick slot (65535) is skipped, not turned into 64 s of RR.
     bad = [_record(0, ms, ticks=[800, 65535, 802, 0, 0, 0])]
     with fake_fit(bad):
@@ -403,12 +429,16 @@ def _frames_from_watch(w):
         m = (w.beat_t > t - 1.0) & (w.beat_t <= t)
         idx = np.flatnonzero(m)[:6]
         a = w.a1[r]
-        frames.append(_record(
-            t, [float(round(v)) for v in w.rr[idx]],
-            [int(v) for v in w.flag[idx]],
-            a1=-1.0 if not np.isfinite(a) else float(a),
-            art=-1.0 if not np.isfinite(w.art[r]) else float(w.art[r]),
-            trans=int(w.trans[r])))
+        frames.append(
+            _record(
+                t,
+                [float(round(v)) for v in w.rr[idx]],
+                [int(v) for v in w.flag[idx]],
+                a1=-1.0 if not np.isfinite(a) else float(a),
+                art=-1.0 if not np.isfinite(w.art[r]) else float(w.art[r]),
+                trans=int(w.trans[r]),
+            )
+        )
     return frames
 
 
@@ -428,22 +458,32 @@ def test_end_to_end_cli_with_fake_fit_and_reference_file():
         with fake_fit(frames), contextlib.redirect_stdout(buf):
             code = C.main([fit, txt, "--out", md, "--json", js])
         assert code == 0
-        report = open(md).read()
-        data = open(js).read()
+        with open(md) as f:
+            report = f.read()
+        with open(js) as f:
+            data = f.read()
     assert report.strip() == buf.getvalue().strip()
-    for needle in ("Time alignment", "Validity gate", "LoA low",
-                   "does not validate physiology", "Acceptance criteria",
-                   "| C1 |", "Overall:"):
+    for needle in (
+        "Time alignment",
+        "Validity gate",
+        "LoA low",
+        "does not validate physiology",
+        "Acceptance criteria",
+        "| C1 |",
+        "Overall:",
+    ):
         assert needle in report, needle
     assert "PASS" in report or "FAIL" in report
-    j = json.loads(data)                  # valid JSON: no NaN literals
+    j = json.loads(data)  # valid JSON: no NaN literals
     assert "NaN" not in data and "caveat" in j
     assert j["alignment"]["quality"] == "good"
     # beat clock of the FIT starts at the first beat: offset is the end
     # time of the beat before the first kept one (+- the record rounding)
     exp = float(ref.beat_t[meta["k0"] - 1])
     assert abs(j["alignment"]["offset_s"] - exp) < 0.1, (
-        j["alignment"]["offset_s"], exp)
+        j["alignment"]["offset_s"],
+        exp,
+    )
     st = j["methods"]["causal"]["stats"]
     assert st["n"] >= 50 and abs(st["bias"]) < 0.02, st
 
@@ -453,7 +493,8 @@ def test_cli_reports_unreadable_input_without_traceback():
         fit = os.path.join(d, "x.fit")
         txt = os.path.join(d, "ref.txt")
         open(fit, "wb").close()
-        open(txt, "w").write("")
+        with open(txt, "w") as f:
+            f.write("")
         err = io.StringIO()
         with fake_fit([_FrameNoDev(0)]), contextlib.redirect_stderr(err):
             assert C.main([fit, txt]) == 2
@@ -462,20 +503,26 @@ def test_cli_reports_unreadable_input_without_traceback():
 
 # ----------------------------------------------------------------- runner
 def main():
-    tests = [(n, f) for n, f in sorted(globals().items())
-             if n.startswith("test_") and callable(f)]
+    tests = [
+        (n, f)
+        for n, f in sorted(globals().items())
+        if n.startswith("test_") and callable(f)
+    ]
     fails = 0
     for name, fn in tests:
         try:
             fn()
-        except Exception:                # noqa: BLE001
+        except Exception:  # noqa: BLE001
             fails += 1
             print(f"[FAIL] {name}")
             traceback.print_exc()
         else:
             print(f"[ OK ] {name}")
-    print(f"{len(tests) - fails}/{len(tests)} checks passed"
-          if not fails else f"{fails} of {len(tests)} checks FAILED")
+    print(
+        f"{len(tests) - fails}/{len(tests)} checks passed"
+        if not fails
+        else f"{fails} of {len(tests)} checks FAILED"
+    )
     if not fails:
         print("ALL CHECKS PASSED")
     return 1 if fails else 0

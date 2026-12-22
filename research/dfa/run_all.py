@@ -7,17 +7,26 @@ runs tests/test_dfa.py. Fixed seeds everywhere; ~45 min on 10 cores
 (study_ectopic.py and study_lowhr.py are the long ones: tuning + two
 held-out stages each; study_softgap.py takes ~2 min).
 """
+
 import os
 import subprocess
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STEPS = ["study_estimator.py", "study_artifacts.py",
-         "study_ectopic.py", "study_jitter.py", "study_lowhr.py",
-         "study_transitional.py", "study_softgap.py",
-         "study_softgap2.py", "study_f32.py",
-         "make_vectors.py", os.path.join("tests", "test_dfa.py")]
+STEPS = [
+    "study_estimator.py",
+    "study_artifacts.py",
+    "study_ectopic.py",
+    "study_jitter.py",
+    "study_lowhr.py",
+    "study_transitional.py",
+    "study_softgap.py",
+    "study_softgap2.py",
+    "study_f32.py",
+    "make_vectors.py",
+    os.path.join("tests", "test_dfa.py"),
+]
 
 
 def main():
@@ -25,8 +34,9 @@ def main():
     for s in STEPS:
         t = time.time()
         print(f"\n===== {s}", flush=True)
-        r = subprocess.run([sys.executable, "-B", os.path.join(HERE, s)],
-                           cwd=HERE)
+        r = subprocess.run(  # noqa: S603 - fixed local study script list
+            [sys.executable, "-B", os.path.join(HERE, s)], cwd=HERE
+        )
         if r.returncode:
             print(f"step {s} failed ({r.returncode})")
             sys.exit(r.returncode)

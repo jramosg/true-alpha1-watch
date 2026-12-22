@@ -7,6 +7,7 @@ the float32 argument, rounded to float32 (SPEC.md section 7).
 
 This file is deliberately written from SPEC.md, not from dfa_ref.py.
 """
+
 import math
 
 import numpy as np
@@ -30,25 +31,25 @@ TAU_WIDE = f32(0.30)
 # the low-HR opening is implemented but DISABLED (it breaks the 53 bpm
 # strong-RSA harmonic-lock test; REPORT.md section 5.8). The switches exist
 # for the studies and the tests.
-PAIR_ENABLED = True              # compensated short-long pair rule
-PAIR_LS_ENABLED = True           # mirrored long-short pair (R-peak jitter)
-LOWHR_ENABLED = False            # TAU_MIN opens gradually at low heart rate
-TAU_DIP = f32(0.08)              # floor of the dip tolerance (pair rule)
-M_LOW = f32(600.0)               # ms: floor starts to open above this m
-M_SPAN = f32(300.0)              # ms: ... and is fully open M_SPAN above
-TAU_OPEN = f32(0.10)             # extra floor when fully open
+PAIR_ENABLED = True  # compensated short-long pair rule
+PAIR_LS_ENABLED = True  # mirrored long-short pair (R-peak jitter)
+LOWHR_ENABLED = False  # TAU_MIN opens gradually at low heart rate
+TAU_DIP = f32(0.08)  # floor of the dip tolerance (pair rule)
+M_LOW = f32(600.0)  # ms: floor starts to open above this m
+M_SPAN = f32(300.0)  # ms: ... and is fully open M_SPAN above
+TAU_OPEN = f32(0.10)  # extra floor when fully open
 # Soft gap (SPEC.md section 4.6.1, v0.3, adopted): a signal hole of at most
 # G_SOFT_MS keeps the window; the first beat after it carries the JUNC marker
 # bit, the DFA skips the boxes that straddle it and every window that
 # contains a junction (or ends before a pending one) is flagged
 # transitional. Integer constants only.
-SOFT_GAP_ENABLED = True          # False: every hole is a hard reset (4.6)
-G_SOFT_MS = 6000                 # longest hole kept as a junction (ms)
-JMAX = 3                         # junctions allowed in one window
-VALID_NUM = 5                    # per scale: valid boxes >= VALID_NUM /
-VALID_DEN = 6                    # VALID_DEN of the grid boxes
-JUNC = 0x80                      # marker bit in the per-beat flag byte
-FLAG_MASK = 0x7F                 # the verdict code lives in the low bits
+SOFT_GAP_ENABLED = True  # False: every hole is a hard reset (4.6)
+G_SOFT_MS = 6000  # longest hole kept as a junction (ms)
+JMAX = 3  # junctions allowed in one window
+VALID_NUM = 5  # per scale: valid boxes >= VALID_NUM /
+VALID_DEN = 6  # VALID_DEN of the grid boxes
+JUNC = 0x80  # marker bit in the per-beat flag byte
+FLAG_MASK = 0x7F  # the verdict code lives in the low bits
 RESEED_N = 6
 SEED_N = 3
 W_MS = f32(120000.0)
@@ -59,8 +60,8 @@ TRANS_BLOCK_MS = f32(10000.0)
 TRANS_HALF_MS = f32(5000.0)
 TRANS_REL = f32(0.10)
 CAP = 480
-MU = f32(250000.0)
-MS_MIN = f32(1e-6)             # ms^2, degenerate-window floor             # lambda^2, lambda = 500
+MU = f32(250000.0)  # lambda^2, lambda = 500
+MS_MIN = f32(1e-6)  # ms^2, degenerate-window floor
 SCALES = tuple(range(4, 17))
 
 # slope weights w_n = (ln n - mean) / sum (ln n - mean)^2, computed in
@@ -90,7 +91,7 @@ class Alpha1F32:
     def __init__(self, count_ops=False):
         self.ops = Ops() if count_ops else None
         # preallocated storage
-        self.ref = [f32(0)] * K          # ring of reference values
+        self.ref = [f32(0)] * K  # ring of reference values
         self.sortbuf = [f32(0)] * K
         self.pend = [f32(0)] * (LOOK + 1)
         self.ring = np.zeros(CAP, dtype=np.float32)
@@ -99,18 +100,18 @@ class Alpha1F32:
         self.dd = np.zeros(CAP, dtype=np.float32)
         self.l1 = np.zeros(CAP, dtype=np.float32)
         self.u = np.zeros(CAP, dtype=np.float32)
-        self.junc = [0] * JMAX            # junction indices of the snapshot
+        self.junc = [0] * JMAX  # junction indices of the snapshot
         self.jn = 0
-        self.jover = False                # more than JMAX junctions
-        self.fail = "degenerate"          # why alpha_of_x returned None
-        self.raw_flags = []               # test/diagnostic only
-        self.out_log = []                 # test/diagnostic only
+        self.jover = False  # more than JMAX junctions
+        self.fail = "degenerate"  # why alpha_of_x returned None
+        self.raw_flags = []  # test/diagnostic only
+        self.out_log = []  # test/diagnostic only
         self.reset()
 
     # ------------------------------------------------------------ state
     def reset(self):
         self.ref_n = 0
-        self.ref_head = 0                 # next write position
+        self.ref_head = 0  # next write position
         self.pend_n = 0
         self.pend_idx = [0] * (LOOK + 1)
         self.prev = None
@@ -124,7 +125,7 @@ class Alpha1F32:
     def mark_gap(self, gap_ms=-1):
         """gap_ms: measured length of the hole in ms, or -1 when unknown
         (sensor change, reconnection, start of the activity): hard reset."""
-        for j in range(self.pend_n):       # pending raw beats are dropped
+        for j in range(self.pend_n):  # pending raw beats are dropped
             self.raw_flags[self.pend_idx[j]] = DROPPED
         if SOFT_GAP_ENABLED and 0 <= gap_ms <= G_SOFT_MS and self.ring_n > 0:
             # soft gap (SPEC 4.6.1): keep ring, ref, elapsed, full
@@ -148,7 +149,7 @@ class Alpha1F32:
 
     def _median_of(self, vals, n):
         b = self.sortbuf
-        for i in range(n):              # insertion sort into sortbuf
+        for i in range(n):  # insertion sort into sortbuf
             v = vals[i]
             j = i - 1
             while j >= 0 and b[j] > v:
@@ -166,8 +167,7 @@ class Alpha1F32:
     def _append_out(self, v, flag):
         self.out_log.append((f32(v), flag))
         self.ring[self.ring_head] = v
-        self.rflag[self.ring_head] = (flag | JUNC) if self.junc_pending \
-            else flag
+        self.rflag[self.ring_head] = (flag | JUNC) if self.junc_pending else flag
         self.junc_pending = False
         self.ring_head = (self.ring_head + 1) % CAP
         if self.ring_n < CAP:
@@ -207,8 +207,8 @@ class Alpha1F32:
             self._ref_push(vals[0])
             self.out_run = 0
         else:
-            if flag == ECTOPIC:            # same number of beats: enters ref
-                for v in vals:             # (the push precedes the reseed)
+            if flag == ECTOPIC:  # same number of beats: enters ref
+                for v in vals:  # (the push precedes the reseed)
                     self._ref_push(v)
             self.out_run += 1
             if self.out_run >= RESEED_N:
@@ -264,8 +264,11 @@ class Alpha1F32:
             td = self._tolerance(vals, m, TAU_DIP)
             r1 = self.pend[1]
             sl = r0 < f32(f32(one - td) * m) and r1 > f32(f32(one + td) * m)
-            ls = (PAIR_LS_ENABLED and r0 > f32(f32(one + td) * m) and
-                  r1 < f32(f32(one - td) * m))
+            ls = (
+                PAIR_LS_ENABLED
+                and r0 > f32(f32(one + td) * m)
+                and r1 < f32(f32(one - td) * m)
+            )
             if sl or ls:
                 v = f32(f32(r0 + r1) / f32(2.0))
                 if v >= mlo and v <= mhi:
@@ -273,8 +276,9 @@ class Alpha1F32:
                     return
         ok = r0 >= lo and r0 <= hi
         if not ok and self.prev is not None:
-            ok = (abs(f32(r0 - self.prev)) <= f32(TAU_PREV * self.prev) and
-                  abs(f32(r0 - m)) <= f32(TAU_WIDE * m))
+            ok = abs(f32(r0 - self.prev)) <= f32(TAU_PREV * self.prev) and abs(
+                f32(r0 - m)
+            ) <= f32(TAU_WIDE * m)
         if ok and r0 >= RR_MIN and r0 <= RR_MAX:
             self.prev = r0
             self._accept(1, [r0], OK)
@@ -374,9 +378,9 @@ class Alpha1F32:
             tc += bc
             mean = f32(f32(f32(60000.0) * f32(tc)) / tt)
             trans = bool(f32(hi - lo) >= f32(TRANS_REL * mean))
-        self.trans_rule = trans           # block rule alone (diagnostics)
+        self.trans_rule = trans  # block rule alone (diagnostics)
         if self.jn > 0 or self.jover or self.junc_pending:
-            trans = True                  # SPEC 4.6.1: junction flag
+            trans = True  # SPEC 4.6.1: junction flag
         return n, nf, best, trans
 
     def evaluate(self):
@@ -414,10 +418,7 @@ class Alpha1F32:
             o.div += 1
         # step E2: smoothness priors, pentadiagonal LDL' factorisation
         dd, l1 = self.dd, self.l1
-        if not sp:
-            n_sp = 0
-        else:
-            n_sp = n
+        n_sp = 0 if not sp else n
         one = f32(1.0)
         for i in range(n_sp):
             if i == 0 or i == n - 1:
@@ -426,10 +427,7 @@ class Alpha1F32:
                 a = f32(one + f32(MU * f32(5.0)))
             else:
                 a = f32(one + f32(MU * f32(6.0)))
-            if i == 0 or i == n - 2:
-                b = f32(MU * f32(-2.0))
-            else:
-                b = f32(MU * f32(-4.0))
+            b = f32(MU * f32(-2.0)) if i == 0 or i == n - 2 else f32(MU * f32(-4.0))
             di = a
             if i >= 1:
                 di = f32(di - f32(f32(l1[i - 1] * l1[i - 1]) * dd[i - 1]))
@@ -494,7 +492,7 @@ class Alpha1F32:
             for b in range(nb):
                 base = b * sc
                 skip = False
-                for q in range(self.jn):   # boxes straddling a junction
+                for q in range(self.jn):  # boxes straddling a junction
                     jj = self.junc[q]
                     if jj > base and jj < base + sc:
                         skip = True

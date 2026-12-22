@@ -22,12 +22,12 @@ SPEC = os.path.join(ROOT, "research", "dfa", "SPEC.md")
 
 
 def f32_hex(x):
-    return "%08x" % struct.unpack("<I", struct.pack("<f", float(x)))[0]
+    return f"{struct.unpack('<I', struct.pack('<f', float(x)))[0]:08x}"
 
 
 def _section(text, start, end):
     i = text.index(start)
-    return text[i:text.index(end, i)]
+    return text[i : text.index(end, i)]
 
 
 def _cells(line):
@@ -37,15 +37,17 @@ def _cells(line):
 def _numbers(cell):
     """The literals in a cell: [(text, hex or None)], in order."""
     out = []
-    for m in re.finditer(r"`(-?[\d.e+\-]+f?|0x[0-9a-f]{1,4})`(?:\s*\(`0x([0-9a-f]{8})`\))?",
-                         cell):
+    for m in re.finditer(
+        r"`(-?[\d.e+\-]+f?|0x[0-9a-f]{1,4})`(?:\s*\(`0x([0-9a-f]{8})`\))?", cell
+    ):
         out.append((m.group(1), m.group(2)))
     return out
 
 
 def listed_names():
     """Every name in the first column of the SPEC section 2 tables."""
-    text = open(SPEC, encoding="utf-8").read()
+    with open(SPEC, encoding="utf-8") as f:
+        text = f.read()
     sec = _section(text, "## 2. Constantes", "Tabla `W[n]`")
     names = set()
     for line in sec.splitlines():
@@ -55,7 +57,8 @@ def listed_names():
 
 
 def constants():
-    text = open(SPEC, encoding="utf-8").read()
+    with open(SPEC, encoding="utf-8") as f:
+        text = f.read()
     sec = _section(text, "## 2. Constantes", "Tabla `W[n]`")
     out = {}
     for line in sec.splitlines():
@@ -66,7 +69,7 @@ def constants():
         vals = _numbers(cells[1])
         if names == ["SCALES"] or len(names) != len(vals):
             continue
-        for name, (lit, hx) in zip(names, vals):
+        for name, (lit, hx) in zip(names, vals, strict=True):
             if re.fullmatch(r"-?\d+|0x[0-9a-f]{1,4}", lit):
                 out[name] = ("int", int(lit, 0), None)
             else:
@@ -76,7 +79,8 @@ def constants():
 
 
 def flags():
-    text = open(SPEC, encoding="utf-8").read()
+    with open(SPEC, encoding="utf-8") as f:
+        text = f.read()
     sec = _section(text, "## 2. Constantes", "Tabla `W[n]`")
     out = {}
     for line in sec.splitlines():
@@ -91,15 +95,17 @@ def flags():
 
 
 def weights():
-    text = open(SPEC, encoding="utf-8").read()
+    with open(SPEC, encoding="utf-8") as f:
+        text = f.read()
     sec = _section(text, "Tabla `W[n]`", "Códigos de marca")
     rows = []
     for line in sec.splitlines():
         cells = _cells(line)
         if len(cells) == 5 and re.fullmatch(r"\d+", cells[0]):
             hx = re.search(r"0x([0-9a-f]{8})", cells[2]).group(1)
-            rows.append((int(cells[0]), float(cells[1]), hx,
-                         float(cells[3]), float(cells[4])))
+            rows.append(
+                (int(cells[0]), float(cells[1]), hx, float(cells[3]), float(cells[4]))
+            )
     return rows
 
 

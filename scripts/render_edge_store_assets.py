@@ -11,6 +11,7 @@ RGB JPG under 150 KB, store/screen_<n>_edge_*.jpg.
 
 Needs Pillow.
 """
+
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -18,20 +19,34 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "store" / "edge"
 OUT = ROOT / "store"
-FONTS = ["/System/Library/Fonts/Helvetica.ttc",
-         "/System/Library/Fonts/Supplemental/Arial.ttf"]
+FONTS = [
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+]
 BG = (14, 17, 22)
 LIMIT = 150 * 1024
 
 SHOTS = [
-    ("screen_6_edge_bike_aerobic.jpg", "edge840-1_Field-bike.png",
-     "Edge 840: 8-field cockpit (α1, W 3s, HR, Lap W, RPM)"),
-    ("screen_7_edge_bike_threshold.jpg", "edge540-1_Field-bike-ana.png",
-     "α1 below 0.50 turns red (ANA zone)"),
-    ("screen_8_edge_bike_quality_gate.jpg", "edge540-1_Field-bike-artifacts.png",
-     "Artifacts 17%: α1 is hidden, power stays"),
-    ("screen_9_edge_bike_two_fields.jpg", "edge840-2_Fields-bike.png",
-     "Edge 840: two 6-field data slots stacked"),
+    (
+        "screen_6_edge_bike_aerobic.jpg",
+        "edge840-1_Field-bike.png",
+        "Edge 840: 8-field cockpit (α1, W 3s, HR, Lap W, RPM)",
+    ),
+    (
+        "screen_7_edge_bike_threshold.jpg",
+        "edge540-1_Field-bike-ana.png",
+        "α1 below 0.50 turns red (ANA zone)",
+    ),
+    (
+        "screen_8_edge_bike_quality_gate.jpg",
+        "edge540-1_Field-bike-artifacts.png",
+        "Artifacts 17%: α1 is hidden, power stays",
+    ),
+    (
+        "screen_9_edge_bike_two_fields.jpg",
+        "edge840-2_Fields-bike.png",
+        "Edge 840: two 6-field data slots stacked",
+    ),
 ]
 
 
@@ -53,17 +68,26 @@ def main():
     for name, src, caption in SHOTS:
         shot = Image.open(SRC / src).convert("RGB")
         scale = 1.75
-        shot = shot.resize((round(shot.width * scale), round(shot.height * scale)),
-                           Image.LANCZOS)
+        shot = shot.resize(
+            (round(shot.width * scale), round(shot.height * scale)), Image.LANCZOS
+        )
         canvas = Image.new("RGB", (720, 720), BG)
         d = ImageDraw.Draw(canvas)
         centered(d, 22, caption, font(26), (236, 240, 245))
         x, y = (720 - shot.width) // 2, 70
-        d.rectangle((x - 6, y - 6, x + shot.width + 5, y + shot.height + 5),
-                    outline=(60, 66, 76), width=3)
+        d.rectangle(
+            (x - 6, y - 6, x + shot.width + 5, y + shot.height + 5),
+            outline=(60, 66, 76),
+            width=3,
+        )
         canvas.paste(shot, (x, y))
-        centered(d, 690, "Connect IQ simulator capture, replayed test data",
-                 font(15), (140, 148, 160))
+        centered(
+            d,
+            690,
+            "Connect IQ simulator capture, replayed test data",
+            font(15),
+            (140, 148, 160),
+        )
         out = OUT / name
         q = 90
         while True:

@@ -1,5 +1,15 @@
 # Repository Instructions (`true-alpha1-watch`)
 
+## Local Python Checks (CI Parity)
+
+Run the same Ruff checks enforced by `.github/workflows/ci.yml` before opening a pull request:
+
+```bash
+# Strict cloud-parity lint and formatting on tests, scripts, and DFA kernels
+ruff check tests scripts research/dfa
+ruff format --check tests scripts research/dfa
+```
+
 ## Cutting Releases
 
 Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store release:
