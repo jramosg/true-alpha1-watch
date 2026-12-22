@@ -9,7 +9,7 @@ window) from a chest strap, next to heart rate and pace, and writes both raw RR
 intervals (with per-beat artifact verdicts) and live alpha1 values to the FIT
 file for offline analysis.
 
-**`1.2.2` adds a BLE receiver watchdog and recovery state machine and fixes `BLE: Last used` matching for straps such as the Polar H10 (raw advertising local names, GAP verification for shortened/unnamed HR scans, and saving `lastBle` only after an RR interval arrives). TrueAlpha1 is on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66); `1.2.1` fixed long-short R-peak timing pairs and `1.2.0` added the live submaximal Warm-up Readiness Index (native `DataFieldAlert`, separate run/bike on-device baselines, 6-hour split-session guard, steep running slope filter, acute hypoxic altitude + camp acclimation, and FIT `warmup_readiness` field) on top of the Edge 8-field cockpit — see [docs/EDGE_BIKE.md](docs/EDGE_BIKE.md) and [docs/FIT_FIELDS.md](docs/FIT_FIELDS.md).** Tested end to end in the Connect IQ 9.3.0
+**`1.2.4` improves BLE recovery after missing RR intervals, respects alert preferences on readiness lock, groups Connect IQ settings with unified Spanish copy, and links baseline settings to the unified TRUE LABS portal. `1.2.3` reduces the work needed for DFA calculations and screen updates. `1.2.2` added a BLE receiver watchdog and recovery state machine and fixed `BLE: Last used` matching for straps such as the Polar H10 (raw advertising local names, GAP verification for shortened/unnamed HR scans, and saving `lastBle` only after an RR interval arrives). TrueAlpha1 is on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66); `1.2.1` fixed long-short R-peak timing pairs and `1.2.0` added the live submaximal Warm-up Readiness Index (native `DataFieldAlert`, separate run/bike on-device baselines, 6-hour split-session guard, steep running slope filter, acute hypoxic altitude + camp acclimation, and FIT `warmup_readiness` field) on top of the Edge 8-field cockpit. See [docs/EDGE_BIKE.md](docs/EDGE_BIKE.md) and [docs/FIT_FIELDS.md](docs/FIT_FIELDS.md).** Tested end to end in the Connect IQ 9.3.0
 simulator with the full validated DFA alpha1 pipeline (`source/Alpha1Engine.mc`
 ported from `research/dfa/SPEC.md`), bit-exact with the reference `float32`
 port across the 28 research test vectors (the short signal gap included) and a
@@ -42,8 +42,8 @@ instead of pace. `Pace / speed` and `Bike` force one or the other.
 |------|------------|
 | `A1 AER` | live alpha1, coloured by zone, with zone + trend arrow (or reason) |
 | `W 3s` | power averaged over the last 1, 3 (default), 5, 10 or 30 s (or `HR` without power meter) |
-| `HR` | heart rate (strap, falling back to the device) — directly below alpha1 (`km/h` without power meter) |
-| `Lap W` | mean power of the current lap, zeros (coasting) included — directly below `W 3s` (`Lap km/h` without power meter) |
+| `HR` | heart rate (strap, falling back to the device), directly below alpha1 (`km/h` without power meter) |
+| `Lap W` | mean power of the current lap, zeros (coasting) included, directly below `W 3s` (`Lap km/h` without power meter) |
 | `Lap A1` | alpha1 of the lap, first 120 s of each lap discarded (with settle countdown) |
 | `A1 3m` | alpha1 averaged over the last N minutes (setting, 1 to 10, default 3) |
 | `Art %` | artifacts in the window (amber at 1.5 %, red at 3 %) |
@@ -59,7 +59,7 @@ Power comes from the head unit (`Activity.Info.currentPower`); without a
 power meter the power cells show `--`. See [docs/EDGE_BIKE.md](docs/EDGE_BIKE.md).
 
 Colour: alpha1 at or above VT1 (0.75) green, between VT2 (0.50) and VT1 amber,
-below VT2 red, grey `--` when not valid. Colour is never the only cue: the zone
+below VT2 red, grey `--` when not valid. Colour is never the only cue. The zone
 is also printed (`AER`, `TRN`, `ANA`), with a `~` suffix when a sharp heart-rate
 change inside the 120 s window may have inflated alpha1 (`transitional`), or
 for about two minutes after a short signal gap (up to 6 s: the window is kept,
@@ -76,8 +76,8 @@ artifact burst longer than 9 beats. After 3 s without beats the field hides the
 value; a gap of up to 6 s keeps the window (nothing is interpolated across it),
 and a signal gap longer than 6 s, of unknown length or with lost beats
 restarts the window (drops of up to five beats are reconstructed as `MISSED`,
-see [docs/METHODS.md](docs/METHODS.md)). The gate is not infallible:
-ectopic beats with under about 8 % prematurity pass it (see Limitations).
+see [docs/METHODS.md](docs/METHODS.md)). The gate is not infallible.
+Ectopic beats with under about 8 % prematurity pass it (see Limitations).
 
 In a slot too small for the marker, only the value is shown. If the bezel cuts
 a round slot so that three columns do not fit, the medium layout stacks and
@@ -108,7 +108,7 @@ an RR interval first and stopping the other), `ANT+ only`, or `BLE only`.
   used*, only to the one it used last (by name).
 * **ANT+.** ANT+ is a broadcast, so other receivers can listen to the same strap
   at the same time. In principle this works alongside the watch's own ANT+
-  pairing; this has **not been verified for a data field**: pending real-device
+  pairing; this has **not been verified for a data field**. It is a pending real-device
   test (including whether a free ANT channel is available while the watch has
   its own sensors open). The field searches for any ANT+ strap, for the last
   one used, or for a fixed device id.
@@ -165,7 +165,7 @@ the window), and raw
 reproduces the watch's alpha1 bit for bit (`ticks * 1000 / 1024` is the float
 the engine saw). Recordings made with earlier builds carry `rr_ms[6]` (whole
 milliseconds, id 2, now reserved) instead; the analyzer reads both. `rr_ticks`
-replaces `rr_ms` rather than joining it: both together are 39 bytes of RECORD
+replaces `rr_ms` rather than joining it. Both together are 39 bytes of RECORD
 developer data and crash the simulator (27 ran on a watch; see
 [docs/FIT_FIELDS.md](docs/FIT_FIELDS.md)). Per session (`SESSION`,
 flushed periodically and on `onTimerStop()`): `alpha1_avg`, `time_below_vt1_s`,
@@ -204,11 +204,11 @@ fenix 6, Forerunner 245, Edge 130 and Edge 520, 32 KB) cannot run it, and
 neither can the API 3.1 and older Edges (520 Plus, 820, Explore, 1000).
 Handheld GPS units are out of scope. The Edge targets are listed above.
 
-## Limitations & documentation
+## Limitations and documentation
 
-* Tuned and evaluated for running heart rates (100–195 bpm); below ~100 bpm
+* Tuned and evaluated for running heart rates (100-195 bpm); below ~100 bpm
   the artifact detector over-corrects and the field often shows `--`.
-* Ectopic beats with 10–15 % prematurity are caught by the compensated
+* Ectopic beats with 10-15 % prematurity are caught by the compensated
   short-long pair rule (83 % sensitivity on held-out synthetic series), and a
   late beat followed by its compensating short one (R-peak detection jitter)
   by the mirrored long-short rule; below about 8 % they are not detected.
@@ -248,7 +248,7 @@ Verified (Connect IQ SDK & simulator 9.3.0; offline Python checks):
   `ReplaySource` and test symbols. Multi-device `.iq` export compiles across
   all 93 products (139 device builds).
 * 10-phase evaluation (`Limits.ENGINE_PERIOD = 10`, refreshing every 10 s)
-  gives a 4x–12x margin against the simulator's `compute()` watchdog.
+  gives a 4x-12x margin against the simulator's `compute()` watchdog.
 
 Evidence from a real run (one run: fenix 7 Pro Solar, firmware 26.09, 47
 minutes, 10 laps of 1 km at about 5:00 to 5:40 /km, heart rate 115 to 139 bpm):

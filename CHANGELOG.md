@@ -3,6 +3,26 @@
 TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+## [1.2.4] - 2026-12-21
+
+### Changed
+- Group Garmin Connect IQ settings into clear sections, align readiness bounds, and unify Spanish copy (#20).
+- Link baseline settings to the unified TRUE LABS portal (`https://truelabs.jonramos.dev/alpha1/`) and cross-promote optional TrueHRV (#19).
+
+### Fixed
+- Recover BLE cleanly after missing RR intervals, respect alert preferences on readiness lock, and improve readiness color contrast and bezel safety (#21).
+- Reset lap power, speed, pace and α1 at structured workout step boundaries
+  even when Garmin sends no timer lap event. Steps shorter than 120 seconds
+  no longer inherit α1 from earlier steps.
+
+## [1.2.3] - 2026-12-19
+
+### Changed
+- Reuse the unchanged part of the DFA factorization as the beat count changes. The reference vectors still match bit for bit.
+- Reuse cycling labels and formatted values between updates. Refresh rolling averages when samples expire and clear cached values on reset.
+
 ## [1.2.2] - 2026-12-14
 
 ### Fixed
@@ -40,7 +60,7 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ### Fixed
 - DFA alpha1 collapsed to ~0.3 for ~2 minutes when the strap's R-peak detection
-  placed a beat late and the next one short (e.g. `424, 475, 378, 427` ms) in a
+  placed a beat late and the next one short (for example `424, 475, 378, 427` ms) in a
   very regular RR (SD 4-8 ms): each beat sat inside the 15 % tolerance floor and
   the pair rule of SPEC 4.4.1 only looked at the short-long direction, so the
   window counted 100 s as "below VT2" at 138 bpm. SPEC 4.4.1 now has the
@@ -73,7 +93,7 @@ with 50 checks on `fenix7pro`).
   and `rdMeta`).
 - **Native Garmin popup (`source/ReadinessAlert.mc`)**: triggers a native
   `WatchUi.DataFieldAlert` on lock (plus a 60 s badge on the field) showing the
-  readiness score (5–96), tier (`PRIME`, `READY`, `CAP`, `RECOVER`, or `CAL`),
+  readiness score (5-96), tier (`PRIME`, `READY`, `CAP`, `RECOVER`, or `CAL`),
   and warm-up alpha1/HR summary.
 - **Physiological guards**:
   - **6-hour split-session protection**: evaluated lazily at minute 3 so a saved
@@ -131,7 +151,7 @@ Edge bike computers. Builds for 160 devices, passes 62 simulator unit tests (inc
 `BufferedBitmap` font-fit checks across Edge 530/540/1040/1050 and watches),
 and was tested on a real Edge 540, including the redesigned cockpit (`3 x 10'`
 SST indoor ride with Favero power meter, `6 903` beats; ANT+ coexistence with
-native Edge HR pairing and ECG/Kubios agreement remain open — see
+native Edge HR pairing and ECG/Kubios agreement remain open. See
 `docs/EDGE_BIKE.md`).
 
 ### Added
@@ -254,7 +274,7 @@ a strap.
   reference ends empty); `MISSED`, `EXTRA` and `OUTLIER` still do not, and six
   non-`OK` beats in a row still empty it. No new constants or state. Measured
   effect (`research/dfa/REPORT.md` 5.10): false flags on the real resting
-  recordings 30 -> 18, the four harmonic-lock tests still pass. Honest status:
+  recordings from 30 to 18, the four harmonic-lock tests still pass. Honest status:
   the pre-registered criterion C (RMSE of the 2-3 % artifact interval on the
   held-out set <= 0.030) was NOT met (0.0391, against 0.0390 with the previous
   reseed); on a replica with new seeds even the logic from before the reseed
@@ -287,7 +307,7 @@ a strap.
   progress goes on through a short gap and its result is marked too (a
   conservative addition to the SPEC that the vectors cannot see). Measured in
   the simulator (`fenix7pro`): all 28 research vectors and the 10-minute stream
-  bit-exact (`maxAlphaDiff = 0`), engine heap 13,640 -> 13,720 bytes, phase
+  bit-exact (`maxAlphaDiff = 0`), engine heap from 13,640 to 13,720 bytes, phase
   times at the 1 ms resolution of the timer (means 1.1-2.9 ms, maximum 4 ms,
   against a maximum of 3 ms before). Synthetic data and unit tests only: no
   real strap dropout has been seen. Tests: vectors 24-28 (25 is the input of

@@ -97,7 +97,7 @@ class Alpha1Field extends WatchUi.DataField {
     private var _cLapAlphaVal as String = "--";
     private var _cAlphaAvgVal as String = "--";
 
-    public function initialize() {
+    public function initialize(fit as FitFields?) {
         DataField.initialize();
         for (var i = 0; i < Limits.TREND_N; i += 1) {
             _trendBuf[i] = 0.0f;
@@ -107,7 +107,8 @@ class Alpha1Field extends WatchUi.DataField {
         }
         _cfg = Settings.load();
         _sensors = new SensorManager(_queue, _cfg);
-        _fit = new FitFields(self, _cfg.writeFitRr, _cfg.fitInvalid);
+        _fit = (fit != null) ? fit
+            : new FitFields(self, _cfg.writeFitRr, _cfg.fitInvalid);
         _beats = new BeatFeed(_queue, _engine);
         loadStrings();
         applyConfig();
@@ -166,6 +167,7 @@ class Alpha1Field extends WatchUi.DataField {
         _st.transitional = false;
         _st.statusText = _st.sSearching;
         _st.row2RightText = "";
+        _st.row2RightColor = 0;
         _st.hrText = "--";
         _st.paceText = "--:--";
         _st.wText = "--";
@@ -201,6 +203,12 @@ class Alpha1Field extends WatchUi.DataField {
         _everCadence = false;
     }
 
+    // A timed workout step can end without a timer lap notification.
+    // Both events may arrive together; resetting twice adds no samples.
+    public function onWorkoutStepComplete() as Void {
+        onTimerLap();
+    }
+
     public function onTimerLap() as Void {
         try {
             _lapSec = 0;
@@ -215,11 +223,36 @@ class Alpha1Field extends WatchUi.DataField {
             _cLapAlphaVal = "--";
             _st.lapAlpha1 = -1.0f;
             _st.lapText = "";
+            _st.bikeCardVals[2] = "--";
+            _st.bikeCardColors[2] = 3;
             _st.bikeCardVals[3] = "--";
             _st.bikeCardColors[3] = 3;
             _fit.writeLap(Limits.FIT_NONE, Limits.FIT_NONE);
         } catch (ex) {
         }
+    }
+
+    (:debug)
+    public function checkWorkoutReset() as Boolean {
+        _lapSec = 180;
+        _lapCount = 1;
+        _lapSum = 0.6f;
+        _lapEndCount = 3;
+        _bike.lapAddPower(300);
+        _lastTimerMs = 180000;
+        _lastElapsedDist = 1500.0f;
+        onWorkoutStepComplete();
+        if (_lapSec != 0 || _lapCount != 0 || _lapSum != 0.0f
+                || _lapEndCount != 0 || _bike.lapPowerSeconds() != 0
+                || _lapStartMs != 180000 || _lapStartDist != 1500.0f) {
+            return false;
+        }
+        _lapSec = 45;
+        _bike.lapAddPower(100);
+        onWorkoutStepComplete();
+        onTimerLap();
+        _bike.lapAddPower(250);
+        return _lapSec == 0 && _bike.lapPower() == 250.0f;
     }
 
     public function onTimerStop() as Void {
@@ -256,6 +289,15 @@ class Alpha1Field extends WatchUi.DataField {
         s.sGap = WatchUi.loadResource(Rez.Strings.StatusGap) as String;
         s.sLowHr = WatchUi.loadResource(Rez.Strings.StatusLowHr) as String;
         s.sFlat = WatchUi.loadResource(Rez.Strings.StatusFlat) as String;
+        s.sBleErr = WatchUi.loadResource(Rez.Strings.StatusBleErr) as String;
+        s.sBlePair = WatchUi.loadResource(Rez.Strings.StatusBlePair) as String;
+        s.sBleConnect = WatchUi.loadResource(Rez.Strings.StatusBleConnect)
+            as String;
+        s.sBleService = WatchUi.loadResource(Rez.Strings.StatusBleService)
+            as String;
+        s.sBleDrop = WatchUi.loadResource(Rez.Strings.StatusBleDrop) as String;
+        s.sBleFilter = WatchUi.loadResource(Rez.Strings.StatusBleFilter)
+            as String;
         s.sUnitBpm = WatchUi.loadResource(Rez.Strings.UnitBpm) as String;
         s.sUnitPaceKm = WatchUi.loadResource(Rez.Strings.UnitPaceKm) as String;
         s.sUnitPaceMi = WatchUi.loadResource(Rez.Strings.UnitPaceMi) as String;
@@ -494,6 +536,25 @@ class Alpha1Field extends WatchUi.DataField {
         }
     }
 
+    // Distinct informational cue when Warm-up Readiness locks (two light taps
+    // / TONE_SUCCESS), separate from VT1/VT2 threshold-breach alerts and active
+    // only when alerts are enabled.
+    private function triggerReadinessCue() as Void {
+        if (Attention has :vibrate) {
+            try {
+                Attention.vibrate([new Attention.VibeProfile(40, 100),
+                                   new Attention.VibeProfile(0, 80),
+                                   new Attention.VibeProfile(40, 100)]);
+            } catch (ex) {
+            }
+        } else if (Attention has :playTone) {
+            try {
+                Attention.playTone(Attention.TONE_SUCCESS);
+            } catch (ex) {
+            }
+        }
+    }
+
     private function checkAlerts(a as Float, trans as Boolean) as Void {
         if (_cfg.alertMode == AlertMode.OFF) {
             return;
@@ -577,9 +638,7 @@ class Alpha1Field extends WatchUi.DataField {
                 _engine.isTransitional(), hrNow, altNow, distNow, skipGrade);
             if (lockedNow) {
                 showReadinessAlert();
-                if (_cfg.alertMode != AlertMode.OFF) {
-                    triggerAlert(false);
-                }
+                if (_cfg.alertMode != AlertMode.OFF) { triggerReadinessCue(); }
             }
         }
     }
@@ -650,14 +709,18 @@ class Alpha1Field extends WatchUi.DataField {
                 || (_firstBeatSec >= 0 && (_seconds - _firstBeatSec) <= 30));
         if (showBat && bat <= 20) {
             st.row2RightText = st.batteryText;
+            st.row2RightColor = 5;
         } else if (_readiness.shouldShow(_seconds)) {
             st.row2RightText = _readiness.formatBadge(
                 st.sLabelReadiness, st.sRdyCal);
+            st.row2RightColor = _readiness.colorCode();
         } else if (showBat) {
             st.row2RightText = st.batteryText;
+            st.row2RightColor = 0;
         } else {
             st.row2RightText = (st.lapText.length() > 0)
                 ? st.lapText : st.batteryText;
+            st.row2RightColor = 0;
         }
 
         if (st.bike) {
@@ -768,7 +831,7 @@ class Alpha1Field extends WatchUi.DataField {
         } else if (_readiness.shouldShow(_seconds)) {
             st.bikeCardLabels[6] = st.sLabelReadiness;
             st.bikeCardVals[6] = _readiness.isCalibrating()
-                ? st.sRdyCal
+                ? (st.sRdyCal + " " + _readiness.calProgressText())
                 : (_readiness.getScore() + 0.5f).toNumber().toString();
             st.bikeCardColors[6] = _readiness.colorCode();
         } else if (showBat) {
@@ -790,14 +853,50 @@ class Alpha1Field extends WatchUi.DataField {
         }
     }
 
+    // Maps BLE failure codes to plain-language cues, or null when none.
+    private function bleErrorText(err as Number) as String? {
+        var st = _st;
+        if (err == BLE_E_PROFILE || err == BLE_E_SCAN) {
+            return st.sBleErr;
+        }
+        if (err == BLE_E_PAIR) {
+            return st.sBlePair;
+        }
+        if (err == BLE_E_CONNECT) {
+            return st.sBleConnect;
+        }
+        if (err == BLE_E_SERVICE || err == BLE_E_WRITE) {
+            return st.sBleService;
+        }
+        if (err == BLE_E_DROP) {
+            return st.sBleDrop;
+        }
+        return null;
+    }
+
     // The reason shown instead of the value (alpha1 is "--" then).
     private function statusText() as String {
         var st = _st;
         if (_engine.getTotalBeats() == 0) {
-            return (_sensors.getStatus() == StrapStatus.NO_RR)
-                ? st.sNoRr : st.sSearching;
+            if (_sensors.getStatus() == StrapStatus.NO_RR) {
+                return st.sNoRr;
+            }
+            var bleText = bleErrorText(_sensors.getBleError());
+            if (bleText != null) {
+                return bleText;
+            }
+            if (_sensors.isBleFilterWaiting()) {
+                return st.sBleFilter;
+            }
+            return st.sSearching;
         }
         if (_stale) {
+            if (_sensors.getStatus() == StrapStatus.NO_RR) {
+                return st.sNoRr;
+            }
+            if (_sensors.getBleError() == BLE_E_DROP) {
+                return st.sBleDrop;
+            }
             return st.sSignal;
         }
         var reason = _engine.getReason();
@@ -960,8 +1059,7 @@ class Alpha1Field extends WatchUi.DataField {
             var valText = "";
             var tierText = "";
             if (tier == 0) {
-                var nextCount = _readiness.getBaseCount() + 1;
-                valText = nextCount + "/3";
+                valText = _readiness.calProgressText();
                 tierText = st.sRdyCalDesc;
             } else {
                 valText = (_readiness.getScore() + 0.5f).toNumber().toString();

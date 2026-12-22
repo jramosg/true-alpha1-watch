@@ -377,6 +377,35 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         return _deviceName;
     }
 
+    // True when scanning in strict mode (saved strap) and other HR straps are
+    // visible, so the UI can distinguish a filter wait from a general search.
+    public function isStrictWaiting() as Boolean {
+        return _running && _phase == BLE_SCAN && _preferredName.length() > 0
+            && _seenHr > 0 && _phaseT >= NAME_GRACE_S;
+    }
+
+    // Skips the current non-RR device, drops its pairing, and pauses scanning
+    // for pauseSec seconds before resuming search.
+    public function skipNoRrAndPause(pauseSec as Number) as Void {
+        if (!_running) {
+            return;
+        }
+        var c = _candidate;
+        if (c != null) {
+            // A previously working strap may only have lost contact.
+            var proven = _proven;
+            if (proven == null || !proven.isSameDevice(c)) {
+                addSkip(c);
+            }
+        }
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
+        _verifyName = false;
+        dropDevice();
+        _pauseT = (pauseSec > 0) ? pauseSec : 0;
+        setPhase(BLE_SCAN);
+    }
+
     // Once a second, from SensorManager.tick().
     public function tick() as Void {
         if (!_running) {
@@ -669,7 +698,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                     }
                 }
             } else if (hr) {
-                if (hrBest == null || rssi > hrRssi) {
+                if (!isSkipped(res) && (hrBest == null || rssi > hrRssi)) {
                     hrBest = res;
                     hrRssi = rssi;
                 }
@@ -877,13 +906,13 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (status == BluetoothLowEnergy.STATUS_SUCCESS) {
             setPhase(BLE_STREAM);
+            _err = BLE_E_NONE;
             _quietT = 0;
             _nameFails = 0;
             _enableDrops = 0;
-            // Proven: never skipped from now on.
+            // Subscription alone does not prove that the strap sends RR.
             _byName = false;
             _verifyName = false;
-            _proven = _candidate;
             _resubscribed = false;
             var dev = _device;
             if (dev != null) {
@@ -1083,10 +1112,15 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
         _noRrPackets = 0;
         _emittedNoRrError = false;
+        _err = BLE_E_NONE;
 
         while (idx + 1 < bytes.size()) {
             var rawRr = (bytes[idx] & 0xFF) | ((bytes[idx + 1] & 0xFF) << 8);
             idx += 2;
+            if (rawRr == 0) {
+                continue;
+            }
+            _proven = _candidate;
             var rrMs = (rawRr.toFloat() * 1000.0f) / 1024.0f;
             _listener.onBleBeat(hrBpm, rrMs);
         }
