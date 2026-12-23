@@ -538,7 +538,7 @@ class Alpha1Field extends WatchUi.DataField {
 
     // Distinct informational cue when Warm-up Readiness locks (two light taps
     // / TONE_SUCCESS), separate from VT1/VT2 threshold-breach alerts and active
-    // only when alerts are enabled.
+    // even when zone alerts are turned off.
     private function triggerReadinessCue() as Void {
         if (Attention has :vibrate) {
             try {
@@ -638,7 +638,7 @@ class Alpha1Field extends WatchUi.DataField {
                 _engine.isTransitional(), hrNow, altNow, distNow, skipGrade);
             if (lockedNow) {
                 showReadinessAlert();
-                if (_cfg.alertMode != AlertMode.OFF) { triggerReadinessCue(); }
+                triggerReadinessCue();
             }
         }
     }
