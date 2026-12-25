@@ -15,8 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
-NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
-NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+NAME_EN = "TrueAlpha1, live DFA α1 and thresholds"
+NAME_ES = "TrueAlpha1, DFA α1 y umbrales en vivo"
 VERSION_DIR = re.compile(r"^\d+\.\d+\.\d+$")
 
 

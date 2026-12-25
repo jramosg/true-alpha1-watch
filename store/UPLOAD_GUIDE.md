@@ -25,8 +25,8 @@ Upload the compiled multi-device release package:
 
 | Portal Field | Value |
 |---|---|
-| **App Name (English)** | `TrueAlpha1 — Live DFA α1 & Thresholds` |
-| **App Name (Spanish)** | `TrueAlpha1 — DFA α1 y Umbrales en Vivo` |
+| **App Name (English)** | `TrueAlpha1, live DFA α1 and thresholds` |
+| **App Name (Spanish)** | `TrueAlpha1, DFA α1 y umbrales en vivo` |
 | **App Type** | Data Field (auto-detected from `.iq` manifest) |
 | **Category** | `Health & Fitness` / `Running` |
 | **Pricing** | `Free` |

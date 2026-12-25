@@ -4,13 +4,13 @@ Plain text, no angle brackets (the portal rejects them).
 Limit: 4000 characters per field.
 
 
-##### APP NAME (English) (37 chars) #####
+##### APP NAME (English) (38 chars) #####
 
-TrueAlpha1 — Live DFA α1 & Thresholds
+TrueAlpha1, live DFA α1 and thresholds
 
-##### APP NAME (Spanish) (38 chars) #####
+##### APP NAME (Spanish) (37 chars) #####
 
-TrueAlpha1 — DFA α1 y Umbrales en Vivo
+TrueAlpha1, DFA α1 y umbrales en vivo
 
 ##### DESCRIPTION (English) (3774 chars) #####
 

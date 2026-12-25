@@ -932,11 +932,18 @@ def check_store_texts():
         fail(f"store/{current and current.group(1)}/ is missing: every manifest "
              "version needs its listing texts in store/<version>/")
         bad = True
+    for label, title in (("NAME_EN", make_portal_paste.NAME_EN), ("NAME_ES", make_portal_paste.NAME_ES)):
+        if "\u2014" in title or "\u2013" in title:
+            fail(f"scripts/make_portal_paste.py: {label} contains an em dash or en dash")
+            bad = True
     for f in texts:
         t = open(f, encoding="utf-8").read()
         rel = os.path.relpath(f, ROOT)
         if "<" in t or ">" in t:
             fail(f"{rel}: contains < or >, which the Connect IQ portal rejects")
+            bad = True
+        if "\u2014" in t or "\u2013" in t:
+            fail(f"{rel}: contains an em dash or en dash")
             bad = True
         if len(t.strip()) > 4000 and not f.endswith("PASTE_IN_PORTAL.txt"):
             fail(f"{rel}: {len(t.strip())} characters, over the 4000 limit")
@@ -947,7 +954,7 @@ def check_store_texts():
             fail(f"store/{v}/PASTE_IN_PORTAL.txt is out of date: run scripts/make_portal_paste.py")
             bad = True
     if not bad:
-        ok(f"{len(texts)} store text files: no < or >, within 4000 characters, paste file current")
+        ok(f"{len(texts)} store text files: no < or >, no em/en dashes, within 4000 characters, paste file current")
 
 
 def check_versions(version):
