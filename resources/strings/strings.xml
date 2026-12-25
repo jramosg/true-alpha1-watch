@@ -44,10 +44,10 @@
         <string id="LabelReadiness">RDY</string>
         <string id="StatusRdyCal">CAL</string>
         <string id="AlertRdyTitle">READINESS</string>
-        <string id="AlertRdyPrime">PRIME - GO</string>
-        <string id="AlertRdyReady">READY - OK</string>
-        <string id="AlertRdyCaution">CAP - VT1</string>
-        <string id="AlertRdyRecover">RECOVER - Z1</string>
+        <string id="AlertRdyPrime">PRIME: GO</string>
+        <string id="AlertRdyReady">READY: OK</string>
+        <string id="AlertRdyCaution">CAP: VT1</string>
+        <string id="AlertRdyRecover">RECOVER: Z1</string>
         <string id="AlertRdyCalDesc">CALIBRATING</string>
         <string id="UnitScore">pts</string>
 
@@ -67,10 +67,10 @@
         <string id="FitWarmupRdyLabel">Warm-up readiness</string>
 
         <!-- Settings groups -->
-        <string id="GroupSensor">Sensor and Strap</string>
-        <string id="GroupDisplay">Display and Metrics</string>
-        <string id="GroupThresholds">Thresholds and Alerts</string>
-        <string id="GroupReadiness">Warm-up Readiness</string>
+        <string id="GroupSensor">Sensor and strap</string>
+        <string id="GroupDisplay">Display and metrics</string>
+        <string id="GroupThresholds">Thresholds and alerts</string>
+        <string id="GroupReadiness">Warm-up readiness</string>
         <string id="GroupFit">Advanced FIT</string>
 
         <!-- Settings -->
