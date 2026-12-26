@@ -62,9 +62,9 @@ Colour: alpha1 at or above VT1 (0.75) green, between VT2 (0.50) and VT1 amber,
 below VT2 red, grey `--` when not valid. Colour is never the only cue. The zone
 is also printed (`AER`, `TRN`, `ANA`), with a `~` suffix when a sharp heart-rate
 change inside the 120 s window may have inflated alpha1 (`transitional`), or
-for about two minutes after a short signal gap (up to 6 s: the window is kept,
-the value comes back flagged while the gap is inside it), and a
-vector trend arrow (`↑` / `→` / `↓`) over recent valid evaluations. Optional
+for about two minutes after a short signal gap of up to 6 s, when the engine
+keeps the window and flags the value while the gap stays inside it. A vector
+trend arrow pointing up, flat, or down shows recent valid evaluations. Optional
 haptic vibration alerts (*Off / Below VT1 / Below VT1 and VT2*) fire only after
 3 consecutive non-transitional evaluations below threshold, with hysteresis.
 

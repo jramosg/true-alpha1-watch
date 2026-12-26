@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
 NAME_EN = "TrueAlpha1: Live DFA α1, HRV & Zone 2"
 NAME_ES = "TrueAlpha1: DFA α1, VFC y Zona 2"
-LEGACY_NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
-LEGACY_NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+LEGACY_NAME_EN = "TrueAlpha1, live DFA α1 and thresholds"
+LEGACY_NAME_ES = "TrueAlpha1, DFA α1 y umbrales en vivo"
 LEGACY_BEFORE = (1, 2, 5)
 VERSION_DIR = re.compile(r"^\d+\.\d+\.\d+$")
 
