@@ -1591,7 +1591,7 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("hidden after hold", r.shouldShow(490) ? 1 : 0, 0);
     t.num("tier ready", r.tierCode(), 2);
     t.num("colorCode ready=7", r.colorCode(), 7);
-    t.num("badge ready", r.formatBadge("RDY", "CAL").equals("RDY 78") ? 1 : 0, 1);
+    t.num("badge ready", r.formatBadge("RDY", "CAL", "LAB CFG").equals("RDY 78") ? 1 : 0, 1);
 
     // L1: profile change after lock must be ignored
     r.setBikeProfile(true);
@@ -1639,7 +1639,7 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     }
     t.num("cal colorCode=3", rCal.colorCode(), 3);
     t.num("cal progress 1/3", rCal.calProgressText().equals("1/3") ? 1 : 0, 1);
-    t.num("cal badge 1/3", rCal.formatBadge("RDY", "CAL").equals("RDY CAL 1/3") ? 1 : 0, 1);
+    t.num("cal badge 1/3", rCal.formatBadge("RDY", "CAL", "LAB CFG").equals("RDY CAL 1/3") ? 1 : 0, 1);
 
     // Split-session protection (warm-up + separate 3x10' within 6 hours)
     var r2 = new WarmupReadiness();
@@ -1719,16 +1719,13 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     rCamp.commitBaseline();
     t.num("sea level resets camp counter", rCamp.getAltCampForTest(), 0);
 
-    // H2 + M2: commitOnFinish ignores short <420s sessions, commits >=420s;
-    // LAB mode with 0.0 baseline falls back to learning on-device baseline.
+    // H2: commitOnFinish ignores short <420s sessions, commits >=420s in AUTO mode.
     var rFin = new WarmupReadiness();
     rFin.setSkipStorageForTest(true);
-    var cfgLabZero = new SettingsData();
-    cfgLabZero.readinessMode = ReadinessMode.LAB;
-    cfgLabZero.warmupBaseA1 = 0.0f;
-    cfgLabZero.warmupBaseHr = 0;
-    cfgLabZero.hrVt1Cap = 155;
-    rFin.configure(cfgLabZero);
+    var cfgAutoFin = new SettingsData();
+    cfgAutoFin.readinessMode = ReadinessMode.AUTO;
+    cfgAutoFin.hrVt1Cap = 155;
+    rFin.configure(cfgAutoFin);
     rFin.setLastBaseTsForTest(0, 1000000);
     for (var mf = 0; mf < 6; mf += 1) {
         rFin.onEval(240 + mf * 10, 240 + mf * 10, 0.98f, 0.5f, false, 135);
@@ -1737,7 +1734,52 @@ function t_warmup_readiness_parity(logger as Test.Logger) as Boolean {
     t.num("short session not committed", rFin.getBaseCount(), 0);
     rFin.onEval(450, 450, 0.98f, 0.5f, false, 135);
     rFin.commitOnFinish(); // maxTimerSec == 450 >= 420 -> commits
-    t.num("7.5min LAB-zero session commits", rFin.getBaseCount(), 1);
+    t.num("7.5min AUTO session commits", rFin.getBaseCount(), 1);
+
+    // Invalid LAB config (warmupBaseA1 = 0.0f or warmupBaseHr = 0) must
+    // report isLabConfigInvalid(), never fall back to CAL 1/3, and never
+    // update _baseCount or Storage.
+    var rLabBadA1 = new WarmupReadiness();
+    rLabBadA1.setSkipStorageForTest(true);
+    var cfgLabBadA1 = new SettingsData();
+    cfgLabBadA1.readinessMode = ReadinessMode.LAB;
+    cfgLabBadA1.warmupBaseA1 = 0.0f;
+    cfgLabBadA1.warmupBaseHr = 135;
+    cfgLabBadA1.hrVt1Cap = 155;
+    rLabBadA1.configure(cfgLabBadA1);
+    rLabBadA1.setLastBaseTsForTest(0, 1000000);
+    t.num("lab bad a1 invalid", rLabBadA1.isLabConfigInvalid() ? 1 : 0, 1);
+    for (var lb = 0; lb < 6; lb += 1) {
+        rLabBadA1.onEval(240 + lb * 10, 240 + lb * 10, 0.98f, 0.5f, false, 135);
+    }
+    t.num("lab bad a1 locked", rLabBadA1.isLocked() ? 1 : 0, 1);
+    t.num("lab bad a1 not calibrating", rLabBadA1.isCalibrating() ? 1 : 0, 0);
+    t.near("lab bad a1 score FIT_NONE", rLabBadA1.getScore(), Limits.FIT_NONE, 0.001f);
+    t.num("lab bad a1 colorCode amber=8", rLabBadA1.colorCode(), 8);
+    t.num("lab bad a1 badge",
+          rLabBadA1.formatBadge("RDY", "CAL", "LAB CFG").equals("RDY LAB CFG") ? 1 : 0, 1);
+    rLabBadA1.onEval(450, 450, 0.98f, 0.5f, false, 135);
+    rLabBadA1.commitOnFinish();
+    rLabBadA1.commitBaseline();
+    t.num("lab bad a1 does not mutate baseCount", rLabBadA1.getBaseCount(), 0);
+
+    var rLabBadHr = new WarmupReadiness();
+    rLabBadHr.setSkipStorageForTest(true);
+    var cfgLabBadHr = new SettingsData();
+    cfgLabBadHr.readinessMode = ReadinessMode.LAB;
+    cfgLabBadHr.warmupBaseA1 = 1.00f;
+    cfgLabBadHr.warmupBaseHr = 0;
+    cfgLabBadHr.hrVt1Cap = 155;
+    rLabBadHr.configure(cfgLabBadHr);
+    rLabBadHr.setLastBaseTsForTest(0, 1000000);
+    t.num("lab bad hr invalid", rLabBadHr.isLabConfigInvalid() ? 1 : 0, 1);
+    for (var lh = 0; lh < 6; lh += 1) {
+        rLabBadHr.onEval(240 + lh * 10, 240 + lh * 10, 0.98f, 0.5f, false, 135);
+    }
+    t.num("lab bad hr not calibrating", rLabBadHr.isCalibrating() ? 1 : 0, 0);
+    t.near("lab bad hr score FIT_NONE", rLabBadHr.getScore(), Limits.FIT_NONE, 0.001f);
+    rLabBadHr.commitBaseline();
+    t.num("lab bad hr does not mutate baseCount", rLabBadHr.getBaseCount(), 0);
 
     // L2 recovery: after slow steep climb, flat terrain resumes & locks
     for (var fl = 0; fl < 8; fl += 1) {
@@ -1919,6 +1961,30 @@ function t_bike_alpha_cadence_expiry(logger as Test.Logger) as Boolean {
     t.near("off cadence", c.alphaAvg(72, 60), 1.0f, 0.001f);
     t.near("exact expiry", c.alphaAvg(73, 60), -1.0f, 0.001f);
     return t.report("bike_alpha_cadence_expiry", logger);
+}
+
+// Settings.decimal() / parseDecimal(): parses numeric values, dot-decimal
+// strings, comma-decimal strings, and whitespace-padded strings; rejects
+// non-numeric strings with the fallback value.
+(:test)
+function t_settings_decimal_parsing(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    t.near("float", Settings.parseDecimal(0.75f, 0.0f), 0.75f, 0.0001f);
+    t.near("number", Settings.parseDecimal(1, 0.0f), 1.0f, 0.0001f);
+    t.near("dot string", Settings.parseDecimal("0.85", 0.0f), 0.85f, 0.0001f);
+    t.near("comma string", Settings.parseDecimal("0,85", 0.0f), 0.85f, 0.0001f);
+    t.near("padded string", Settings.parseDecimal(" 1.05 ", 0.0f), 1.05f, 0.0001f);
+    t.near("padded comma", Settings.parseDecimal("  0,08\t", 0.0f), 0.08f, 0.0001f);
+    t.near("leading comma", Settings.parseDecimal(",75", 0.0f), 0.75f, 0.0001f);
+    t.near("reject empty", Settings.parseDecimal("", 0.75f), 0.75f, 0.0001f);
+    t.near("reject spaces", Settings.parseDecimal("   ", 0.75f), 0.75f, 0.0001f);
+    t.near("reject alpha", Settings.parseDecimal("abc", 0.75f), 0.75f, 0.0001f);
+    t.near("reject suffix", Settings.parseDecimal("0.85bpm", 0.75f), 0.75f, 0.0001f);
+    t.near("reject double dot", Settings.parseDecimal("0.8.5", 0.75f), 0.75f, 0.0001f);
+    t.near("reject double comma", Settings.parseDecimal("0,8,5", 0.75f), 0.75f, 0.0001f);
+    t.near("reject bare comma", Settings.parseDecimal(",", 0.75f), 0.75f, 0.0001f);
+    t.near("reject null", Settings.parseDecimal(null, 0.75f), 0.75f, 0.0001f);
+    return t.report("settings_decimal_parsing", logger);
 }
 
 (:test)

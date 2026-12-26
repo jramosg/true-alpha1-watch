@@ -172,6 +172,7 @@ class Alpha1Field extends WatchUi.DataField {
         _st.paceText = "--:--";
         _st.wText = "--";
         _st.hasPower = false;
+        _st.bikeCard6Priority = false;
         for (var i = 0; i < _st.bikeCardVals.size(); i += 1) {
             _st.bikeCardVals[i] = "--";
             _st.bikeCardColors[i] = 3;
@@ -316,6 +317,8 @@ class Alpha1Field extends WatchUi.DataField {
         s.sLabelReadiness = WatchUi.loadResource(Rez.Strings.LabelReadiness)
             as String;
         s.sRdyCal = WatchUi.loadResource(Rez.Strings.StatusRdyCal) as String;
+        s.sRdyLabCfg = WatchUi.loadResource(Rez.Strings.StatusRdyLabCfg)
+            as String;
         s.sRdyTitle = WatchUi.loadResource(Rez.Strings.AlertRdyTitle) as String;
         s.sRdyPrime = WatchUi.loadResource(Rez.Strings.AlertRdyPrime) as String;
         s.sRdyReady = WatchUi.loadResource(Rez.Strings.AlertRdyReady) as String;
@@ -324,6 +327,8 @@ class Alpha1Field extends WatchUi.DataField {
         s.sRdyRecover = WatchUi.loadResource(Rez.Strings.AlertRdyRecover)
             as String;
         s.sRdyCalDesc = WatchUi.loadResource(Rez.Strings.AlertRdyCalDesc)
+            as String;
+        s.sRdyLabCfgDesc = WatchUi.loadResource(Rez.Strings.AlertRdyLabCfgDesc)
             as String;
         s.statusText = s.sSearching;
     }
@@ -712,7 +717,7 @@ class Alpha1Field extends WatchUi.DataField {
             st.row2RightColor = 5;
         } else if (_readiness.shouldShow(_seconds)) {
             st.row2RightText = _readiness.formatBadge(
-                st.sLabelReadiness, st.sRdyCal);
+                st.sLabelReadiness, st.sRdyCal, st.sRdyLabCfg);
             st.row2RightColor = _readiness.colorCode();
         } else if (showBat) {
             st.row2RightText = st.batteryText;
@@ -828,28 +833,40 @@ class Alpha1Field extends WatchUi.DataField {
             st.bikeCardLabels[6] = _lblBatPct;
             st.bikeCardVals[6] = _cBatBikeVal;
             st.bikeCardColors[6] = 5;
+            st.bikeCard6Priority = true;
         } else if (_readiness.shouldShow(_seconds)) {
             st.bikeCardLabels[6] = st.sLabelReadiness;
-            st.bikeCardVals[6] = _readiness.isCalibrating()
-                ? (st.sRdyCal + " " + _readiness.calProgressText())
-                : (_readiness.getScore() + 0.5f).toNumber().toString();
+            if (_readiness.isLabConfigInvalid()) {
+                st.bikeCardVals[6] = st.sRdyLabCfg;
+            } else if (_readiness.isCalibrating()) {
+                st.bikeCardVals[6] = st.sRdyCal + " "
+                    + _readiness.calProgressText();
+            } else {
+                st.bikeCardVals[6] =
+                    (_readiness.getScore() + 0.5f).toNumber().toString();
+            }
             st.bikeCardColors[6] = _readiness.colorCode();
+            st.bikeCard6Priority = true;
         } else if (showBat) {
             st.bikeCardLabels[6] = _lblBatPct;
             st.bikeCardVals[6] = _cBatBikeVal;
             st.bikeCardColors[6] = 0;
+            st.bikeCard6Priority = false;
         } else if (cad != null && (cad > 0 || _everCadence)) {
             st.bikeCardLabels[6] = st.sLabelCadence;
             st.bikeCardVals[6] = cad.toString();
             st.bikeCardColors[6] = 0;
+            st.bikeCard6Priority = false;
         } else if (bat >= 0) {
             st.bikeCardLabels[6] = _lblBatPct;
             st.bikeCardVals[6] = _cBatBikeVal;
             st.bikeCardColors[6] = 0;
+            st.bikeCard6Priority = false;
         } else {
             st.bikeCardLabels[6] = st.sLabelCadence;
             st.bikeCardVals[6] = "--";
             st.bikeCardColors[6] = 3;
+            st.bikeCard6Priority = false;
         }
     }
 
@@ -1058,7 +1075,10 @@ class Alpha1Field extends WatchUi.DataField {
             var tier = _readiness.tierCode();
             var valText = "";
             var tierText = "";
-            if (tier == 0) {
+            if (_readiness.isLabConfigInvalid()) {
+                valText = st.sRdyLabCfg;
+                tierText = st.sRdyLabCfgDesc;
+            } else if (tier == 0) {
                 valText = _readiness.calProgressText();
                 tierText = st.sRdyCalDesc;
             } else {

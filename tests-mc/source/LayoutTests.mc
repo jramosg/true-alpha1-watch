@@ -222,6 +222,69 @@ function t_layout_helpers(logger as Test.Logger) as Boolean {
         "PREPARACIÓN", "88", "ÓPTIMO - CALIDAD",
         "A1 1.04 | 136 lpm | 2150m", Graphics.COLOR_GREEN);
     alert.onUpdate(bmpAlert.getDc());
+    var alertCfg = new ReadinessAlert(
+        "READINESS", "LAB CFG", "CHECK LAB SETTINGS",
+        "A1 0.98 | 135 bpm", Graphics.COLOR_YELLOW);
+    alertCfg.onUpdate(bmpAlert.getDc());
+    t.checks += 1;
+
+    // Compact bike slot 4 preemption: card 6 (Low Battery / Readiness / LAB CFG)
+    // > card 5 (Artifact >= 5%) > card 4 (Rolling Alpha1).
+    var stP = makeTestBikeState(true);
+    stP.sLabelReadiness = "RDY";
+    t.num("bike slot4 normal -> 4", Layouts.bikeSlot4Index(stP), 4);
+    stP.artifactPct = 5.0f;
+    stP.bikeCardVals[5] = "5";
+    stP.bikeCardColors[5] = 4;
+    t.num("bike slot4 art>=5 -> 5", Layouts.bikeSlot4Index(stP), 5);
+    stP.bikeCardLabels[6] = "RDY";
+    stP.bikeCardVals[6] = "82";
+    stP.bikeCardColors[6] = 7;
+    stP.bikeCard6Priority = true;
+    t.num("bike slot4 readiness -> 6", Layouts.bikeSlot4Index(stP), 6);
+    stP.bikeCardVals[6] = "LAB CFG";
+    stP.bikeCardColors[6] = 8;
+    t.num("bike slot4 lab cfg -> 6", Layouts.bikeSlot4Index(stP), 6);
+    stP.bikeCardLabels[6] = "Batt %";
+    stP.bikeCardVals[6] = "15";
+    stP.bikeCardColors[6] = 5;
+    t.num("bike slot4 low bat -> 6", Layouts.bikeSlot4Index(stP), 6);
+    stP.bikeCardLabels[6] = "RPM";
+    stP.bikeCardVals[6] = "95";
+    stP.bikeCardColors[6] = 0;
+    stP.bikeCard6Priority = false;
+    stP.artifactPct = 2.0f;
+    t.num("bike slot4 restored -> 4", Layouts.bikeSlot4Index(stP), 4);
+
+    // Short Run (!tall) column 3 priority: Low Battery / Readiness / LAB CFG
+    // when artifactPct < 5%, otherwise Artifact %.
+    var stRun = makeTestBikeState(false);
+    stRun.bike = false;
+    stRun.paceText = "4:35";
+    stRun.paceUnit = "/km";
+    stRun.artifactPct = 1.0f;
+    stRun.artifactText = "Art 1%";
+    stRun.row2RightText = "Lap 1.02";
+    stRun.row2RightColor = 0;
+    t.num("short run lap -> art", Layouts.useShortRunPriority(stRun) ? 1 : 0, 0);
+    stRun.row2RightText = "Batt 15%";
+    stRun.row2RightColor = 5;
+    t.num("short run low bat -> priority",
+          Layouts.useShortRunPriority(stRun) ? 1 : 0, 1);
+    stRun.row2RightText = "RDY LAB CFG";
+    stRun.row2RightColor = 8;
+    t.num("short run lab cfg -> priority",
+          Layouts.useShortRunPriority(stRun) ? 1 : 0, 1);
+    stRun.artifactPct = 5.5f;
+    t.num("short run art>=5 overrides priority",
+          Layouts.useShortRunPriority(stRun) ? 1 : 0, 0);
+
+    // Render short Run L slot (!tall) under priority and normal states
+    var bmpShortRun = makeBmpDc(ds.screenWidth, ds.screenHeight / 2);
+    stRun.artifactPct = 1.0f;
+    Layouts.draw(bmpShortRun.getDc(), stRun, Graphics.COLOR_BLACK, 0);
+    stRun.artifactPct = 6.0f;
+    Layouts.draw(bmpShortRun.getDc(), stRun, Graphics.COLOR_WHITE, 0);
     t.checks += 1;
     return t.report("layout_helpers", logger);
 }
