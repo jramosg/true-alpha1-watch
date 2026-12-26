@@ -932,7 +932,12 @@ def check_store_texts():
         fail(f"store/{current and current.group(1)}/ is missing: every manifest "
              "version needs its listing texts in store/<version>/")
         bad = True
-    for label, title in (("NAME_EN", make_portal_paste.NAME_EN), ("NAME_ES", make_portal_paste.NAME_ES)):
+    for label, title in (
+        ("NAME_EN", make_portal_paste.NAME_EN),
+        ("NAME_ES", make_portal_paste.NAME_ES),
+        ("LEGACY_NAME_EN", make_portal_paste.LEGACY_NAME_EN),
+        ("LEGACY_NAME_ES", make_portal_paste.LEGACY_NAME_ES),
+    ):
         if "\u2014" in title or "\u2013" in title:
             fail(f"scripts/make_portal_paste.py: {label} contains an em dash or en dash")
             bad = True

@@ -25,8 +25,8 @@ Upload the compiled multi-device release package:
 
 | Portal Field | Value |
 |---|---|
-| **App Name (English)** | `TrueAlpha1, live DFA α1 and thresholds` |
-| **App Name (Spanish)** | `TrueAlpha1, DFA α1 y umbrales en vivo` |
+| **App Name (English)** | `TrueAlpha1: Live DFA α1, HRV & Zone 2` |
+| **App Name (Spanish)** | `TrueAlpha1: DFA α1, VFC y Zona 2` |
 | **App Type** | Data Field (auto-detected from `.iq` manifest) |
 | **Category** | `Health & Fitness` / `Running` |
 | **Pricing** | `Free` |
@@ -99,9 +99,11 @@ python3 scripts/render_store_assets.py
 Use the current Lab links in place of the old standalone domain. Keep the
 published listings in the version directories unchanged.
 
-- EN. Upload your FIT file at https://truelabs.jonramos.dev/alpha1/en/ and copy
-  your baseline into the Connect IQ settings. For morning HRV, try the optional
-  TrueHRV watch app at https://truelabs.jonramos.dev/en/.
-- ES. Sube tu FIT a https://truelabs.jonramos.dev/alpha1/es/ y copia tu línea
-  base en los ajustes de Connect IQ. Para medir la VFC por la mañana, puedes
-  usar la app de reloj TrueHRV en https://truelabs.jonramos.dev/es/.
+- EN. Sign up and upload your FIT file at https://truelabs.jonramos.dev/alpha1/en/
+  and copy your baseline into the Connect IQ settings. For morning HRV, create a
+  free TrueHRV account at https://truelabs.jonramos.dev/en/app/ (overview at
+  https://truelabs.jonramos.dev/en/).
+- ES. Regístrate y sube tu FIT a https://truelabs.jonramos.dev/alpha1/es/ y copia
+  tu línea base en los ajustes de Connect IQ. Para medir la VFC/HRV por la mañana,
+  crea tu cuenta gratis de TrueHRV en https://truelabs.jonramos.dev/es/app/
+  (información en https://truelabs.jonramos.dev/es/).
