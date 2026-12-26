@@ -1,4 +1,4 @@
-Versión 1.1.1 — Mejora del panel de 8 campos en Edge
+Versión 1.1.1. Mejora del panel de 8 campos en Edge
 
 • Cuadrícula uniforme 4×2 (8 celdas de igual ancho y alto) en modo 1 campo para Edge sobre la gráfica dinámica de 10 minutos.
 • Orden intuitivo por columnas: Frecuencia Cardíaca directamente bajo α1, y Potencia de Vuelta directamente bajo Potencia 3 s (o Velocidad y Velocidad de Vuelta sin potenciómetro).

@@ -5,6 +5,13 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+## [1.2.5] - 2026-12-23
+
+### Fixed
+- Fire the Warm-up Readiness lock cue (two light taps, or the success tone)
+  even when zone alerts are Off. VT1/VT2 alerts still follow the zone-alert
+  setting. Setting Warm-up readiness check to Off still disables readiness.
+
 ## [1.2.4] - 2026-12-21
 
 ### Changed

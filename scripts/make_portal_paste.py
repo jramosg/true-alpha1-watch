@@ -15,9 +15,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
-NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
-NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+NAME_EN = "TrueAlpha1: Live DFA α1, HRV & Zone 2"
+NAME_ES = "TrueAlpha1: DFA α1, VFC y Zona 2"
+LEGACY_NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
+LEGACY_NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+LEGACY_BEFORE = (1, 2, 5)
 VERSION_DIR = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def names_for(version):
+    if tuple(int(n) for n in version.split(".")) < LEGACY_BEFORE:
+        return LEGACY_NAME_EN, LEGACY_NAME_ES
+    return NAME_EN, NAME_ES
 
 
 def versions():
@@ -32,9 +41,10 @@ def build(version):
     def read(name):
         return (folder / name).read_text(encoding="utf-8")
 
+    name_en, name_es = names_for(version)
     sections = [
-        ("APP NAME (English)", NAME_EN),
-        ("APP NAME (Spanish)", NAME_ES),
+        ("APP NAME (English)", name_en),
+        ("APP NAME (Spanish)", name_es),
         ("DESCRIPTION (English)", read("description_en.txt")),
         ("DESCRIPTION (Spanish)", read("description_es.txt")),
         ("WHAT'S NEW (English)", read("whats_new_en.txt")),
