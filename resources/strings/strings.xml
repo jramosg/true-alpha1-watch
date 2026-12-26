@@ -20,6 +20,7 @@
         <string id="StatusGap">Gap</string>
         <string id="StatusLowHr">Few beats</string>
         <string id="StatusFlat">Check strap</string>
+        <string id="StatusBleContact">Check strap</string>
         <string id="StatusBleErr">BLE error</string>
         <string id="StatusBlePair">Pair failed</string>
         <string id="StatusBleConnect">No connect</string>

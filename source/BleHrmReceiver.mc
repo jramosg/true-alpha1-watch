@@ -30,10 +30,72 @@ const BLE_E_SERVICE = 5;  // no HR service, characteristic or CCCD
 const BLE_E_WRITE = 6;    // the CCCD write failed
 const BLE_E_DROP = 7;     // link lost and not back in time, or quiet
 
+// Retry cooldown and shortened-prefix verification bounds.
+const BLE_COOLDOWN_S = 20;
+const BLE_VERIFY_S = 20;
+const BLE_GIVEUP_NONE = 0;
+const BLE_GIVEUP_SKIP = 1;
+const BLE_GIVEUP_COOLDOWN = 2;
+
+function bleTickCooldown(seconds as Number) as Number {
+    return seconds > 0 ? seconds - 1 : 0;
+}
+
+// Cooldown policy for giveUpDevice(): a proven strap (one that already
+// streamed this session) is exempt from both skip and temporary cooldown.
+function bleGiveUpAction(
+    isProven as Boolean,
+    skip as Boolean,
+    byName as Boolean,
+    profileReady as Boolean
+) as Number {
+    if (isProven) {
+        return BLE_GIVEUP_NONE;
+    }
+    if (skip && byName && profileReady) {
+        return BLE_GIVEUP_SKIP;
+    }
+    return BLE_GIVEUP_COOLDOWN;
+}
+
+// Defer cooldown on the first pairDevice() == null stale-pairing refusal so
+// unpairAll() + short pause can retry immediately; cool down on a second
+// consecutive refusal for the same candidate.
+function bleShouldCooldownOnPairFailure(alreadyRetried as Boolean) as Boolean {
+    return alreadyRetried;
+}
+
+// Cooled-down candidates eligible for single-strap fallback: only devices that
+// advertise the Heart Rate service or match _proven, and are not skipped.
+function bleEligibleForCooldownFallback(
+    sameProven as Boolean,
+    advertisesHr as Boolean,
+    isSkipped as Boolean
+) as Boolean {
+    return !isSkipped && (sameProven || advertisesHr);
+}
+
+// Grace-gated single-strap fallback: only pair a cooled-down candidate when no
+// non-cooled preferred, HR, or name-matched candidate is present and the grace
+// window has elapsed.
+function bleCanUseCooldownFallback(
+    hasPreferred as Boolean,
+    hasHrBest as Boolean,
+    hasNamed as Boolean,
+    phaseSec as Number,
+    graceSec as Number
+) as Boolean {
+    return !hasPreferred && !hasHrBest && !hasNamed && phaseSec >= graceSec;
+}
+
 // Result of comparing a scanned or GAP device name against _preferredName.
 const BLE_MATCH_NONE = 0;
 const BLE_MATCH_PREFIX = 1;
 const BLE_MATCH_EXACT = 2;
+
+function bleShouldVerifyName(match as Number, searchSec as Number) as Boolean {
+    return match == BLE_MATCH_PREFIX && searchSec < BLE_VERIFY_S;
+}
 
 // True if raw advertising data lists the Heart Rate service: 16-bit UUID lists
 // (AD types 0x02, 0x03), 16-bit service data (0x16) or 128-bit UUID lists
@@ -238,6 +300,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // ScanResults are kept, in a fixed ring for the 128 KB watches. The saved
     // strap and devices that advertise the HR service are never skipped.
     private const SKIP_MAX = 8;
+    // Bounded temporary retry cooldown after pairing refusal, timeouts, enable
+    // drops, or prefix verification timeout so nearby straps are not starved.
+    private const COOLDOWN_MAX = SKIP_MAX;
+    // Grace window before falling back to a lone cooled-down HR/proven strap,
+    // giving working nearby straps early scan batches to win first.
+    private const COOLDOWN_FALLBACK_S = 2;
     // In-flight GATT operation (one at a time).
     private const GATT_NONE = 0;
     private const GATT_WRITE = 1;
@@ -265,6 +333,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // Failed attempts on the current candidate: connect timeouts, and
     // enable timeouts or reconnect timeouts without the HR service found.
     private var _nameFails as Number = 0;
+    // True after one consecutive pairDevice() == null on the current candidate
+    // so a stale pairing is cleared and retried before applying cooldown.
+    private var _pairRetried as Boolean = false;
+    private var _lastCooldownFallback as BluetoothLowEnergy.ScanResult? = null;
     // The HR characteristic's CCCD was found on the current device.
     private var _sawHrService as Boolean = false;
     // The quiet link was already re-subscribed once.
@@ -272,8 +344,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _enableDrops as Number = 0;
     private var _skip as Array<BluetoothLowEnergy.ScanResult?> = new Array<BluetoothLowEnergy.ScanResult?>[SKIP_MAX];
     private var _skipNext as Number = 0;
+    private var _cooldown as Array<BluetoothLowEnergy.ScanResult?> = new Array<BluetoothLowEnergy.ScanResult?>[COOLDOWN_MAX];
+    private var _cooldownT as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
+    private var _cooldownNext as Number = 0;
     private var _phase as Number = BLE_IDLE;
     private var _phaseT as Number = 0;
+    private var _searchT as Number = 0;
     private var _quietT as Number = 0;
     private var _pauseT as Number = 0;
     private var _profileTries as Number = 0;
@@ -284,6 +360,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _deviceName as String = "BLE HRM";
     private var _noRrPackets as Number = 0;
     private var _emittedNoRrError as Boolean = false;
+    private var _contactLost as Boolean = false;
     // Counters, for debugging.
     private var _seen as Number = 0;
     private var _seenHr as Number = 0;
@@ -319,6 +396,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _byName = false;
         _verifyName = false;
         _nameFails = 0;
+        _pairRetried = false;
+        _lastCooldownFallback = null;
         _sawHrService = false;
         _resubscribed = false;
         _enableDrops = 0;
@@ -326,12 +405,19 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _skip[i] = null;
         }
         _skipNext = 0;
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            _cooldown[i] = null;
+            _cooldownT[i] = 0;
+        }
+        _cooldownNext = 0;
+        _searchT = 0;
         _quietT = 0;
         _pauseT = 0;
         _profileTries = 0;
         _profileThrew = false;
         _noRrPackets = 0;
         _emittedNoRrError = false;
+        _contactLost = false;
         _seen = 0;
         _seenHr = 0;
         _drops = 0;
@@ -360,12 +446,22 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         dropDevice();
         _phase = BLE_IDLE;
+        _searchT = 0;
+        _verifyName = false;
+        _pairRetried = false;
+        _lastCooldownFallback = null;
+        _contactLost = false;
         // Release the kept ScanResults (heap on the 128 KB watches).
         _candidate = null;
         _proven = null;
         for (var i = 0; i < SKIP_MAX; i++) {
             _skip[i] = null;
         }
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            _cooldown[i] = null;
+            _cooldownT[i] = 0;
+        }
+        _cooldownNext = 0;
     }
 
     // The last failure, a BLE_E_* code.
@@ -400,7 +496,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         _noRrPackets = 0;
         _emittedNoRrError = false;
+        _contactLost = false;
         _verifyName = false;
+        _pairRetried = false;
+        _lastCooldownFallback = null;
         dropDevice();
         _pauseT = (pauseSec > 0) ? pauseSec : 0;
         setPhase(BLE_SCAN);
@@ -412,9 +511,13 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             return;
         }
         _phaseT += 1;
+        if (_phase != BLE_IDLE && _phase != BLE_STREAM) {
+            _searchT = (_searchT < BLE_VERIFY_S) ? _searchT + 1 : BLE_VERIFY_S;
+        }
         if (_pauseT > 0) {
             _pauseT -= 1;
         }
+        tickCooldowns();
         if (_phase == BLE_IDLE) {
             tickProfile();
         } else if (_phase == BLE_SCAN) {
@@ -428,7 +531,9 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 giveUpDevice(_nameFails >= 2);
             }
         } else if (_phase == BLE_ENABLE) {
-            if (_phaseT >= ENABLE_S) {
+            if (_verifyName && _searchT >= BLE_VERIFY_S) {
+                giveUpDevice(false);
+            } else if (_phaseT >= ENABLE_S) {
                 if (_gattBusy != GATT_NONE) {
                     _err = BLE_E_WRITE;
                 }
@@ -467,6 +572,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 _err = BLE_E_DROP;
                 _drops += 1;
                 dropDevice();
+                _contactLost = false;
                 _listener.onBleDisconnected();
                 beginScan();
             } else if (_quietT >= QUIET_RETRY_S && !_resubscribed) {
@@ -646,10 +752,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
         // With a saved strap, prefer that strap (by scan name or raw AD local
         // name, advertising HR or by name alone); after NAME_GRACE_S, fall back
-        // to a shortened prefix or unnamed HR advertiser for GAP verification.
-        // Without one, the strongest device that advertises the HR service,
-        // else, after a grace period, the strongest device with a
-        // heart-rate-sensor name not given up on.
+        // to a shortened prefix or unnamed HR advertiser for GAP verification
+        // while _searchT < BLE_VERIFY_S. Without one, the strongest device that
+        // advertises the HR service, else, after a grace period, the strongest
+        // device with a heart-rate-sensor name not given up on. Cooled-down
+        // candidates are ignored while non-cooled straps exist, with a
+        // grace-gated fallback for a lone HR/proven strap.
         var hrBest = null as BluetoothLowEnergy.ScanResult?;
         var hrRssi = -999;
         var preferred = null as BluetoothLowEnergy.ScanResult?;
@@ -657,6 +765,14 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         var named = null as BluetoothLowEnergy.ScanResult?;
         var namedRssi = -999;
         var namedIsPrefix = false;
+        var coolFallback = null as BluetoothLowEnergy.ScanResult?;
+        var coolVerify = false;
+        var multipleCooledStraps = false;
+        var lastFallback = _lastCooldownFallback;
+        if (lastFallback != null && !isCooledDown(lastFallback)) {
+            _lastCooldownFallback = null;
+            lastFallback = null;
+        }
         var strict = _preferredName.length() > 0;
         var proven = _proven;
 
@@ -669,11 +785,21 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             if (hr) {
                 _seenHr += 1;
             }
+            var sameProven = proven != null && proven.isSameDevice(res);
+            var cooled = isCooledDown(res);
             if (strict) {
-                var sameProven = proven != null && proven.isSameDevice(res);
                 var m = sameProven ? BLE_MATCH_EXACT : bleNameMatches(devName, _preferredName);
                 if (m == BLE_MATCH_EXACT) {
-                    if (hr) {
+                    if (cooled) {
+                        if (bleEligibleForCooldownFallback(sameProven, hr, false)) {
+                            if (coolFallback == null) {
+                                coolFallback = res;
+                                coolVerify = false;
+                            } else if (!coolFallback.isSameDevice(res)) {
+                                multipleCooledStraps = true;
+                            }
+                        }
+                    } else if (hr) {
                         if (hrBest == null || rssi > hrRssi) {
                             hrBest = res;
                             hrRssi = rssi;
@@ -683,14 +809,32 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                         prefRssi = rssi;
                     }
                 } else if (!isSkipped(res)) {
-                    if (m == BLE_MATCH_PREFIX) {
-                        if (named == null || !namedIsPrefix || rssi > namedRssi) {
+                    if (bleShouldVerifyName(m, _searchT)) {
+                        if (cooled) {
+                            if (bleEligibleForCooldownFallback(sameProven, hr, false)) {
+                                if (coolFallback == null) {
+                                    coolFallback = res;
+                                    coolVerify = true;
+                                } else if (!coolFallback.isSameDevice(res)) {
+                                    multipleCooledStraps = true;
+                                }
+                            }
+                        } else if (named == null || !namedIsPrefix || rssi > namedRssi) {
                             named = res;
                             namedRssi = rssi;
                             namedIsPrefix = true;
                         }
-                    } else if (devName == null && hr) {
-                        if (named == null || (!namedIsPrefix && rssi > namedRssi)) {
+                    } else if (devName == null && hr && _searchT < BLE_VERIFY_S) {
+                        if (cooled) {
+                            if (bleEligibleForCooldownFallback(sameProven, hr, false)) {
+                                if (coolFallback == null) {
+                                    coolFallback = res;
+                                    coolVerify = true;
+                                } else if (!coolFallback.isSameDevice(res)) {
+                                    multipleCooledStraps = true;
+                                }
+                            }
+                        } else if (named == null || (!namedIsPrefix && rssi > namedRssi)) {
                             named = res;
                             namedRssi = rssi;
                             namedIsPrefix = false;
@@ -698,14 +842,34 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                     }
                 }
             } else if (hr) {
-                if (!isSkipped(res) && (hrBest == null || rssi > hrRssi)) {
+                var skipped = isSkipped(res);
+                if (cooled) {
+                    if (bleEligibleForCooldownFallback(sameProven, hr, skipped)) {
+                        if (coolFallback == null) {
+                            coolFallback = res;
+                            coolVerify = false;
+                        } else if (!coolFallback.isSameDevice(res)) {
+                            multipleCooledStraps = true;
+                        }
+                    }
+                } else if (!skipped && (hrBest == null || rssi > hrRssi)) {
                     hrBest = res;
                     hrRssi = rssi;
                 }
-            } else if (bleLooksLikeHrName(devName) && (named == null || rssi > namedRssi)
-                    && !isSkipped(res)) {
-                named = res;
-                namedRssi = rssi;
+            } else if (bleLooksLikeHrName(devName) && !isSkipped(res)) {
+                if (cooled) {
+                    if (bleEligibleForCooldownFallback(sameProven, false, false)) {
+                        if (coolFallback == null) {
+                            coolFallback = res;
+                            coolVerify = false;
+                        } else if (!coolFallback.isSameDevice(res)) {
+                            multipleCooledStraps = true;
+                        }
+                    }
+                } else if (named == null || rssi > namedRssi) {
+                    named = res;
+                    namedRssi = rssi;
+                }
             }
             res = scanResults.next() as BluetoothLowEnergy.ScanResult?;
         }
@@ -716,6 +880,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             pairWith(preferred, false, false);
         } else if (named != null && _phaseT >= NAME_GRACE_S) {
             pairWith(named, !strict, strict);
+        } else if (coolFallback != null && !multipleCooledStraps
+                && lastFallback == null && bleCanUseCooldownFallback(
+                preferred != null, hrBest != null, named != null,
+                _phaseT, COOLDOWN_FALLBACK_S)) {
+            _lastCooldownFallback = coolFallback;
+            pairWith(coolFallback, false, coolVerify);
         }
     }
 
@@ -735,10 +905,11 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
     private function checkVerifiedName(device as BluetoothLowEnergy.Device) as Number {
         var dName = bleCleanName(device.getName());
-        if (dName == null) {
+        var match = bleNameMatches(dName, _preferredName);
+        if (dName == null || match == BLE_MATCH_PREFIX) {
             return 0;
         }
-        if (bleNameMatches(dName, _preferredName) == BLE_MATCH_EXACT) {
+        if (match == BLE_MATCH_EXACT) {
             _verifyName = false;
             updateDeviceName(dName);
             return 1;
@@ -761,6 +932,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         var c = _candidate;
         if (c == null || !c.isSameDevice(res)) {
             _nameFails = 0;
+            _pairRetried = false;
         }
         _candidate = res;
         var proven = _proven;
@@ -783,14 +955,25 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (dev == null) {
             // pairDevice() returns null without throwing, most often for a
-            // device still paired from a dropped link. Clear the pairings;
-            // tick() scans again after two seconds.
+            // device still paired from a dropped link. On the first failure
+            // for a candidate, clear the stale pairing and retry immediately
+            // after the short pause; cool down only on a second consecutive
+            // failure for the same candidate.
+            if (!isProven && bleShouldCooldownOnPairFailure(_pairRetried)) {
+                addCooldown(res);
+                _pairRetried = false;
+            } else if (!isProven) {
+                _pairRetried = true;
+            }
+            _verifyName = false;
             _err = BLE_E_PAIR;
             unpairAll();
             _pauseT = 2;
             _phaseT = 0;
             return;
         }
+        _pairRetried = false;
+        _err = BLE_E_NONE;
         _device = dev;
         setPhase(BLE_CONNECT);
     }
@@ -810,6 +993,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 _device = device;
                 _gattBusy = GATT_NONE;
                 setPhase(BLE_ENABLE);
+                if (_verifyName && _searchT >= BLE_VERIFY_S) {
+                    giveUpDevice(false);
+                    return;
+                }
                 if (_verifyName) {
                     var v = checkVerifiedName(device);
                     if (v < 0) {
@@ -844,6 +1031,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 _gattBusy = GATT_NONE;
                 _drops += 1;
                 setPhase(BLE_RECONNECT);
+                _contactLost = false;
                 _listener.onBleDisconnected();
             } else if (_phase == BLE_ENABLE) {
                 // Dropped before notifications were on: the listener was never
@@ -906,6 +1094,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (status == BluetoothLowEnergy.STATUS_SUCCESS) {
             setPhase(BLE_STREAM);
+            _searchT = 0;
             _err = BLE_E_NONE;
             _quietT = 0;
             _nameFails = 0;
@@ -914,6 +1103,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _byName = false;
             _verifyName = false;
             _resubscribed = false;
+            _contactLost = false;
             var dev = _device;
             if (dev != null) {
                 updateDeviceName(bleCleanName(dev.getName()));
@@ -978,11 +1168,24 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // Drops the current device and scans again. `skip`: a device picked by a
     // heart-rate-sensor name that never streamed is not tried again this
     // session (only with the profile registered, so a missing service is the
-    // device's fault).
+    // device's fault). A proven strap (already streamed this session) is exempt
+    // from skip and cooldown; all other given-up candidates enter a temporary
+    // cooldown so nearby straps can connect before retrying.
     private function giveUpDevice(skip as Boolean) as Void {
+        _contactLost = false;
         var c = _candidate;
-        if (skip && (_byName || _verifyName) && _profile == 2 && c != null) {
-            addSkip(c);
+        if (c != null) {
+            var proven = _proven;
+            var isProven = proven != null && proven.isSameDevice(c);
+            var action = bleGiveUpAction(isProven, skip, _byName, _profile == 2);
+            if (isProven) {
+                _pauseT = 2;
+            }
+            if (action == BLE_GIVEUP_SKIP) {
+                addSkip(c);
+            } else if (action == BLE_GIVEUP_COOLDOWN) {
+                addCooldown(c);
+            }
         }
         _verifyName = false;
         dropDevice();
@@ -1059,6 +1262,57 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _skipNext = (_skipNext + 1) % SKIP_MAX;
     }
 
+    private function isCooledDown(res as BluetoothLowEnergy.ScanResult) as Boolean {
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            var s = _cooldown[i];
+            if (s != null && _cooldownT[i] > 0 && s.isSameDevice(res)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function addCooldown(res as BluetoothLowEnergy.ScanResult) as Void {
+        var empty = -1;
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            var s = _cooldown[i];
+            if (s != null && s.isSameDevice(res)) {
+                _cooldownT[i] = BLE_COOLDOWN_S;
+                return;
+            }
+            if (s == null && empty < 0) {
+                empty = i;
+            }
+        }
+        var slot = (empty >= 0) ? empty : _cooldownNext;
+        _cooldown[slot] = res;
+        _cooldownT[slot] = BLE_COOLDOWN_S;
+        if (empty < 0) {
+            _cooldownNext = (_cooldownNext + 1) % COOLDOWN_MAX;
+        }
+    }
+
+    private function clearCooldown(res as BluetoothLowEnergy.ScanResult) as Void {
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            var s = _cooldown[i];
+            if (s != null && s.isSameDevice(res)) {
+                _cooldown[i] = null;
+                _cooldownT[i] = 0;
+            }
+        }
+    }
+
+    private function tickCooldowns() as Void {
+        for (var i = 0; i < COOLDOWN_MAX; i++) {
+            if (_cooldownT[i] > 0) {
+                _cooldownT[i] = bleTickCooldown(_cooldownT[i]);
+                if (_cooldownT[i] == 0) {
+                    _cooldown[i] = null;
+                }
+            }
+        }
+    }
+
     private function advertisesHeartRate(res as BluetoothLowEnergy.ScanResult) as Boolean {
         var uuids = res.getServiceUuids();
         var u = uuids.next() as BluetoothLowEnergy.Uuid?;
@@ -1072,10 +1326,22 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     }
 
 
-    private function parseHeartRateMeasurement(bytes as Lang.ByteArray) as Void {
+    public function parseHeartRateMeasurement(bytes as Lang.ByteArray) as Void {
+        if (bytes.size() < 2) {
+            return;
+        }
         var idx = 0;
         var flags = bytes[idx] & 0xFF;
         idx += 1;
+
+        var contactLost = (flags & 0x06) == 0x04;
+        if (contactLost) {
+            if (!_contactLost) {
+                _contactLost = true;
+                _listener.onBleContactChanged(true);
+            }
+            return;
+        }
 
         var hr16 = (flags & 0x01) != 0;
         var energyPresent = (flags & 0x08) != 0;
@@ -1095,11 +1361,19 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             hrBpm = bytes[idx] & 0xFF;
             idx += 1;
         }
-        _listener.onBleHr(hrBpm);
 
         if (energyPresent) {
             idx += 2;
         }
+
+        if (idx > bytes.size()) {
+            return;
+        }
+        if (_contactLost) {
+            _contactLost = false;
+            _listener.onBleContactChanged(false);
+        }
+        _listener.onBleHr(hrBpm);
 
         if (!rrPresent || idx + 1 >= bytes.size()) {
             _noRrPackets += 1;
@@ -1120,7 +1394,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             if (rawRr == 0) {
                 continue;
             }
-            _proven = _candidate;
+            var c = _candidate;
+            if (c != null && _proven != c) {
+                _proven = c;
+                _byName = false;
+                clearCooldown(c);
+            }
             var rrMs = (rawRr.toFloat() * 1000.0f) / 1024.0f;
             _listener.onBleBeat(hrBpm, rrMs);
         }

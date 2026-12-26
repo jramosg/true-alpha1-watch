@@ -20,6 +20,7 @@
         <string id="StatusGap">Corte</string>
         <string id="StatusLowHr">Pocos lat.</string>
         <string id="StatusFlat">Revisa banda</string>
+        <string id="StatusBleContact">Revisa banda</string>
         <string id="StatusBleErr">Error BLE</string>
         <string id="StatusBlePair">Error enlace</string>
         <string id="StatusBleConnect">Sin conexión</string>

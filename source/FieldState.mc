@@ -24,6 +24,7 @@ class FieldState {
     public var sBleService as String = "";
     public var sBleDrop as String = "";
     public var sBleFilter as String = "";
+    public var sBleContact as String = "";
     public var sUnitBpm as String = "";
     public var sUnitPaceKm as String = "";
     public var sUnitPaceMi as String = "";
