@@ -6,6 +6,7 @@ the corners of a round display and quantise to 48 colours (small PNG).
 
 Needs Pillow.
 """
+
 import sys
 
 from PIL import Image, ImageDraw
@@ -27,7 +28,9 @@ def main():
         bg = Image.new("RGB", (size, size), (255, 255, 255))
         bg.paste(im, (0, 0), mask)
         im = bg
-    im = im.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    im = im.quantize(
+        colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+    )
     im.save(out, optimize=True)
 
 

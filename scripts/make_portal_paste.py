@@ -9,6 +9,7 @@ the single-field files of that version folder so they cannot drift apart.
 Each store/<version>/ folder holds description_en.txt, description_es.txt,
 whats_new_en.txt and whats_new_es.txt. Images are shared and stay in store/.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -31,7 +32,9 @@ def names_for(version):
 
 def versions():
     """Version folders under store/, oldest first."""
-    found = [p.name for p in STORE.iterdir() if p.is_dir() and VERSION_DIR.match(p.name)]
+    found = [
+        p.name for p in STORE.iterdir() if p.is_dir() and VERSION_DIR.match(p.name)
+    ]
     return sorted(found, key=lambda v: tuple(int(n) for n in v.split(".")))
 
 

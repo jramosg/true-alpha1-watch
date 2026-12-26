@@ -4,6 +4,7 @@ strap-like artifact model with per-beat ground-truth labels.
 
 All randomness comes from a numpy Generator passed by the caller.
 """
+
 import math
 
 import numpy as np
@@ -19,11 +20,12 @@ def fgn(rng, n, H):
     while m < n:
         m *= 2
     k = np.arange(m + 1, dtype=float)
-    g = 0.5 * (np.abs(k + 1) ** (2 * H) - 2 * np.abs(k) ** (2 * H)
-               + np.abs(k - 1) ** (2 * H))
-    c = np.concatenate([g, g[-2:0:-1]])          # length 2m
+    g = 0.5 * (
+        np.abs(k + 1) ** (2 * H) - 2 * np.abs(k) ** (2 * H) + np.abs(k - 1) ** (2 * H)
+    )
+    c = np.concatenate([g, g[-2:0:-1]])  # length 2m
     lam = np.fft.fft(c).real
-    lam = np.maximum(lam, 0.0)                   # tiny negatives -> 0
+    lam = np.maximum(lam, 0.0)  # tiny negatives -> 0
     M = len(c)
     z = rng.standard_normal(M) + 1j * rng.standard_normal(M)
     x = np.fft.fft(np.sqrt(lam) * z).real / math.sqrt(M)
@@ -39,30 +41,31 @@ def powerlaw_noise(rng, n, beta):
         m *= 2
     f = np.arange(1, m // 2 + 1, dtype=float)
     amp = f ** (-beta / 2.0)
-    spec = amp * (rng.standard_normal(len(f)) + 1j * rng.standard_normal(
-        len(f)))
+    spec = amp * (rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f)))
     x = np.fft.irfft(np.concatenate([[0.0], spec]), m)
     off = int(rng.integers(0, m - n + 1))
-    x = x[off:off + n]
+    x = x[off : off + n]
     x = x - x.mean()
     s = x.std()
     return x / s if s > 0 else x
 
 
-CALIB = None   # (beta grid, alpha1 grid), filled by calibrate()
+CALIB = None  # (beta grid, alpha1 grid), filled by calibrate()
 
 
-def calibrate(n_long=2 ** 16, reps=4, seed=12345):
+def calibrate(n_long=2**16, reps=4, seed=12345):
     """Numerical mapping beta -> asymptotic DFA alpha1 (n=4..16, reference
     estimator) of the power-law generator, on long series."""
     from dfa_ref import dfa_alpha1
+
     global CALIB
     rng = np.random.default_rng(seed)
     betas = np.linspace(-1.0, 1.6, 27)
     al = []
     for b in betas:
-        al.append(np.mean([dfa_alpha1(powerlaw_noise(rng, n_long, b))
-                           for _ in range(reps)]))
+        al.append(
+            np.mean([dfa_alpha1(powerlaw_noise(rng, n_long, b)) for _ in range(reps)])
+        )
     CALIB = (betas, np.array(al))
     return CALIB
 
@@ -85,15 +88,15 @@ def scaling_noise(rng, n, a):
 def hr_profile(kind, t_s, hr0, rng):
     """Heart-rate trajectory in bpm at times t_s (seconds)."""
     t = np.asarray(t_s, float)
-    if callable(kind):            # parametric offset in bpm (transitional)
+    if callable(kind):  # parametric offset in bpm (transitional)
         return hr0 + kind(t)
     if kind == "steady":
         return np.full_like(t, hr0)
-    if kind == "ramp":            # incremental test: +0.1 bpm/s
+    if kind == "ramp":  # incremental test: +0.1 bpm/s
         return hr0 + 0.1 * t
-    if kind == "drift":           # slow cardiac drift + small wander
+    if kind == "drift":  # slow cardiac drift + small wander
         return hr0 + 0.02 * t + 2.0 * np.sin(2 * np.pi * t / 90.0)
-    if kind == "sprint":          # 20 s sprint at t=60 s: +45 bpm, tau 8 s
+    if kind == "sprint":  # 20 s sprint at t=60 s: +45 bpm, tau 8 s
         on = (t >= 60) & (t < 80)
         post = t >= 80
         hr = np.full_like(t, hr0)
@@ -101,20 +104,29 @@ def hr_profile(kind, t_s, hr0, rng):
         peak = 45.0 * (1 - math.exp(-20 / 8.0))
         hr[post] += peak * np.exp(-(t[post] - 80) / 30.0)
         return hr
-    if kind == "intervals":       # 30 s on / 30 s off, +35 bpm, tau 10 s
+    if kind == "intervals":  # 30 s on / 30 s off, +35 bpm, tau 10 s
         hr = np.full_like(t, hr0)
         phase = np.mod(t, 60.0)
         on = phase < 30
         hr[on] += 35.0 * (1 - np.exp(-phase[on] / 10.0))
-        hr[~on] += 35.0 * (1 - math.exp(-3.0)) * np.exp(
-            -(phase[~on] - 30) / 10.0)
+        hr[~on] += 35.0 * (1 - math.exp(-3.0)) * np.exp(-(phase[~on] - 30) / 10.0)
         return hr
     raise ValueError(kind)
 
 
-def make_rr(rng, duration_s, hr0, alpha, sd_frac, kind="steady",
-            rsa_ms=0.0, resp_hz=0.5, quantize=True, hr_max=230.0,
-            full=False):
+def make_rr(
+    rng,
+    duration_s,
+    hr0,
+    alpha,
+    sd_frac,
+    kind="steady",
+    rsa_ms=0.0,
+    resp_hz=0.5,
+    quantize=True,
+    hr_max=230.0,
+    full=False,
+):
     """Clean RR series (ms) of about duration_s seconds.
 
     RR_i = 60000/HR(t_i) + rsa_ms*sin(2 pi f_resp t_i) + sd*noise_i, where
@@ -130,12 +142,15 @@ def make_rr(rng, duration_s, hr0, alpha, sd_frac, kind="steady",
     for _ in range(6):
         t = np.concatenate([[0.0], np.cumsum(base)[:-1]])
         base = 60000.0 / hr_profile(kind, t / 1000.0, hr0, rng)
-        rr = (base + rsa_ms * np.sin(2 * np.pi * resp_hz * t / 1000.0
-                                     + phase0) + sd * noise)
+        rr = (
+            base
+            + rsa_ms * np.sin(2 * np.pi * resp_hz * t / 1000.0 + phase0)
+            + sd * noise
+        )
         base = rr
     t_end = np.cumsum(rr)
-    if not full:      # full=True keeps all n beats (beat-aligned pairing)
-        rr = rr[:int(np.searchsorted(t_end, duration_s * 1000.0)) + 1]
+    if not full:  # full=True keeps all n beats (beat-aligned pairing)
+        rr = rr[: int(np.searchsorted(t_end, duration_s * 1000.0)) + 1]
     if quantize:
         rr = np.round(rr / TICK_MS) * TICK_MS
     return rr
@@ -145,8 +160,16 @@ def make_rr(rng, duration_s, hr0, alpha, sd_frac, kind="steady",
 ART_TYPES = ("missed", "extra", "ectopic", "burst", "dropout")
 
 
-def inject(rng, rr, rate_pct, mix, prem=(0.15, 0.35), burst_len=(2, 5),
-           drop_len=(2, 3), start_beat=0):
+def inject(
+    rng,
+    rr,
+    rate_pct,
+    mix,
+    prem=(0.15, 0.35),
+    burst_len=(2, 5),
+    drop_len=(2, 3),
+    start_beat=0,
+):
     """Apply strap-like artifacts to clean RR.
 
     rate_pct: target percentage of TRUE beats affected (after start_beat).
@@ -183,9 +206,9 @@ def inject(rng, rr, rate_pct, mix, prem=(0.15, 0.35), burst_len=(2, 5),
         else:
             k = int(rng.integers(drop_len[0], drop_len[1] + 1)) + 1
         i = int(rng.integers(start_beat + 1, n - k - 1))
-        if busy[i - 1:i + k + 1].any():
+        if busy[i - 1 : i + k + 1].any():
             continue
-        busy[i:i + k] = True
+        busy[i : i + k] = True
         events.append((i, t, k))
         affected += k
     events.sort()
@@ -196,7 +219,7 @@ def inject(rng, rr, rate_pct, mix, prem=(0.15, 0.35), burst_len=(2, 5),
             out.append(rr[j])
             truth.append(0)
             j += 1
-        seg = rr[i:i + k]
+        seg = rr[i : i + k]
         if t == "missed" or t == "dropout":
             out.append(sum(seg))
             truth.append(1)
@@ -226,10 +249,20 @@ def inject(rng, rr, rate_pct, mix, prem=(0.15, 0.35), burst_len=(2, 5),
     return out, np.array(truth, int), affected
 
 
-MIX_DEV = {"missed": 0.35, "extra": 0.25, "ectopic": 0.25, "burst": 0.10,
-           "dropout": 0.05}
-MIX_HELD = {"missed": 0.20, "extra": 0.35, "ectopic": 0.15, "burst": 0.20,
-            "dropout": 0.10}
+MIX_DEV = {
+    "missed": 0.35,
+    "extra": 0.25,
+    "ectopic": 0.25,
+    "burst": 0.10,
+    "dropout": 0.05,
+}
+MIX_HELD = {
+    "missed": 0.20,
+    "extra": 0.35,
+    "ectopic": 0.15,
+    "burst": 0.20,
+    "dropout": 0.10,
+}
 
 
 def scenario(rng, split):
@@ -242,8 +275,7 @@ def scenario(rng, split):
         sd_frac = rng.uniform(0.008, 0.04)
         rsa = rng.uniform(0.0, 0.015) * 60000.0 / hr
         resp = rng.uniform(0.35, 0.75)
-        kind = rng.choice(["steady", "drift", "ramp", "sprint"],
-                          p=[0.4, 0.3, 0.2, 0.1])
+        kind = rng.choice(["steady", "drift", "ramp", "sprint"], p=[0.4, 0.3, 0.2, 0.1])
         prem = (0.15, 0.35)
         burst = (2, 5)
         mix = MIX_DEV
@@ -253,13 +285,23 @@ def scenario(rng, split):
         sd_frac = rng.uniform(0.005, 0.05)
         rsa = rng.uniform(0.0, 0.025) * 60000.0 / hr
         resp = rng.uniform(0.25, 0.85)
-        kind = rng.choice(["steady", "drift", "ramp", "sprint", "intervals"],
-                          p=[0.3, 0.25, 0.2, 0.15, 0.1])
+        kind = rng.choice(
+            ["steady", "drift", "ramp", "sprint", "intervals"],
+            p=[0.3, 0.25, 0.2, 0.15, 0.1],
+        )
         prem = (0.10, 0.40)
         burst = (2, 7)
         mix = MIX_HELD
     if kind == "ramp":
         hr = min(hr, 170.0)
-    return dict(alpha=float(alpha), hr=float(hr), sd_frac=float(sd_frac),
-                rsa=float(rsa), resp=float(resp), kind=str(kind),
-                prem=prem, burst=burst, mix=mix)
+    return dict(
+        alpha=float(alpha),
+        hr=float(hr),
+        sd_frac=float(sd_frac),
+        rsa=float(rsa),
+        resp=float(resp),
+        kind=str(kind),
+        prem=prem,
+        burst=burst,
+        mix=mix,
+    )
