@@ -31,9 +31,6 @@ module Layouts {
     const TIER_M = 1;
     const TIER_L = 2;
 
-    const SPARK_MIN = 0.2f;
-    const SPARK_MAX = 1.4f;
-
     // Biggest first; the first one that fits the box is used. The digit
     // fonts look best but are large, so smaller text fonts follow them for
     // narrow slots.

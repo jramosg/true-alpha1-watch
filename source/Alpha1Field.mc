@@ -307,9 +307,6 @@ class Alpha1Field extends WatchUi.DataField {
         s.sAlphaShort = WatchUi.loadResource(Rez.Strings.LabelAlpha1Short)
             as String;
         s.sLabelHr = WatchUi.loadResource(Rez.Strings.LabelHr) as String;
-        s.sLabelSpeed = WatchUi.loadResource(Rez.Strings.LabelSpeedShort)
-            as String;
-        s.sUnitRpm = WatchUi.loadResource(Rez.Strings.UnitRpm) as String;
         s.sUnitPct = WatchUi.loadResource(Rez.Strings.UnitPct) as String;
         s.sLabelCadence = WatchUi.loadResource(Rez.Strings.LabelCadence)
             as String;
