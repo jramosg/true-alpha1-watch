@@ -1,0 +1,38 @@
+[
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-26",
+    "excerpt": "**Interruptores.** La SPEC (sección 2) fija y ; ambos son del motor y y los comparan con el texto de la SPEC. lee dir...",
+    "count": 1
+  },
+  {
+    "path": "docs/STORE_LISTING.md",
+    "rule": "rule-26",
+    "excerpt": "| \"verified\" on its own (reads as physiological) | \"bit-exact with the project's float32 reference on 28 vectors\" (a ...",
+    "count": 1
+  },
+  {
+    "path": "docs/STORE_LISTING.md",
+    "rule": "rule-26",
+    "excerpt": "| Detrending on the watch | Smoothness Priors (), banded LDL' | Bit-exact with the project's reference (28 vectors + ...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-26",
+    "excerpt": "2. **28 vectores ( .. ) vía [Harness.mc:48-72]:** comprueba cada veredicto por latido en bruto, cada RR corregido (bi...",
+    "count": 1
+  },
+  {
+    "path": "store/1.2.5/PASTE_IN_PORTAL.txt",
+    "rule": "rule-13",
+    "excerpt": "TrueAlpha1 — DFA α1 y Umbrales en Vivo",
+    "count": 1
+  },
+  {
+    "path": "store/1.2.5/PASTE_IN_PORTAL.txt",
+    "rule": "rule-13",
+    "excerpt": "TrueAlpha1 — Live DFA α1 & Thresholds",
+    "count": 1
+  }
+]
