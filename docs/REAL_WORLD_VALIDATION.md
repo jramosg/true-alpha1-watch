@@ -229,8 +229,8 @@ Elige una de estas opciones y anota cuál. Cada una responde a una pregunta dist
 
 | Opción | Montaje | Qué comprueba | Qué **no** comprueba |
 |---|---|---|---|
-| **1. Misma banda** (empieza por aquí) | H10 -> reloj por ANT+ (campo en *ANT+ solo*) y H10 -> móvil por BLE (Polar Sensor Logger, HRV Logger o Elite HRV guardando RR) | el cálculo del reloj (puerto `float32`, motor, ventana, puerta) frente a un cálculo offline con **los mismos latidos** | la exactitud de los RR de la banda |
-| **2. ECG** | H10 -> reloj por ANT+, y flujo de **ECG** de la H10 (130 Hz) al móvil con Polar Sensor Logger; detección de picos R offline (por ejemplo con Kubios, si lo tienes) y exportar la serie RR | todo lo anterior más la diferencia entre RR de la banda y RR del ECG | otra persona, otra banda, otro tipo de ejercicio |
+| **1. Misma banda** (empieza por aquí) | H10 al reloj por ANT+ (campo en *ANT+ solo*) y H10 al móvil por BLE (Polar Sensor Logger, HRV Logger o Elite HRV guardando RR) | el cálculo del reloj (puerto `float32`, motor, ventana, puerta) frente a un cálculo offline con **los mismos latidos** | la exactitud de los RR de la banda |
+| **2. ECG** | H10 al reloj por ANT+, y flujo de **ECG** de la H10 (130 Hz) al móvil con Polar Sensor Logger; detección de picos R offline (por ejemplo con Kubios, si lo tienes) y exportar la serie RR | todo lo anterior más la diferencia entre RR de la banda y RR del ECG | otra persona, otra banda, otro tipo de ejercicio |
 | **3. ECG clínico** (opcional) | Holter o ECG de verdad, sin la banda | el techo de la comparación | la banda se queda fuera |
 
 La opción 1 no puede demostrar que el alfa1 sea fisiológicamente correcto: solo que reloj y offline calculan lo mismo con los mismos latidos. Para decir algo sobre el ECG hace falta la 2 o la 3.

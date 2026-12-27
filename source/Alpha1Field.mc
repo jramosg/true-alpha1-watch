@@ -308,9 +308,6 @@ class Alpha1Field extends WatchUi.DataField {
         s.sAlphaShort = Application.loadResource(Rez.Strings.LabelAlpha1Short)
             as String;
         s.sLabelHr = Application.loadResource(Rez.Strings.LabelHr) as String;
-        s.sLabelSpeed = Application.loadResource(Rez.Strings.LabelSpeedShort)
-            as String;
-        s.sUnitRpm = Application.loadResource(Rez.Strings.UnitRpm) as String;
         s.sUnitPct = Application.loadResource(Rez.Strings.UnitPct) as String;
         s.sLabelCadence = Application.loadResource(Rez.Strings.LabelCadence)
             as String;
@@ -539,7 +536,7 @@ class Alpha1Field extends WatchUi.DataField {
 
     // Distinct informational cue when Warm-up Readiness locks (two light taps
     // / TONE_SUCCESS), separate from VT1/VT2 threshold-breach alerts and active
-    // only when alerts are enabled.
+    // even when zone alerts are turned off.
     private function triggerReadinessCue() as Void {
         if (Attention has :vibrate) {
             try {
@@ -639,7 +636,7 @@ class Alpha1Field extends WatchUi.DataField {
                 _engine.isTransitional(), hrNow, altNow, distNow, skipGrade);
             if (lockedNow) {
                 showReadinessAlert();
-                if (_cfg.alertMode != AlertMode.OFF) { triggerReadinessCue(); }
+                triggerReadinessCue();
             }
         }
     }
@@ -1049,7 +1046,7 @@ class Alpha1Field extends WatchUi.DataField {
     }
 
     // Native Garmin DataFieldAlert banner (Performance Condition style),
-    // shown once when warm-up readiness locks — even on other data screens.
+    // shown once when warm-up readiness locks, even on other data screens.
     private function showReadinessAlert() as Void {
         if (!(self has :showAlert)) {
             return;

@@ -1,4 +1,4 @@
-Versión 1.2.2 — Fiabilidad BLE y corrección de Última usada
+Versión 1.2.2. Fiabilidad BLE y corrección de Última usada
 
-• Corrige el fallo de BLE: La última usada en bandas como la Polar H10 cuando los paquetes de escaneo omiten el nombre, solo lo incluyen en los datos crudos o anuncian un nombre abreviado mientras se guarda el nombre completo GAP. Ahora lee el nombre de los datos crudos, verifica anunciantes abreviados o sin nombre tras 4 s al conectar y solo guarda la última banda BLE cuando llega un intervalo RR real.
+• Corrige el fallo de BLE. La última usada fallaba en bandas como la Polar H10 cuando los paquetes de escaneo omiten el nombre, solo lo incluyen en los datos crudos o anuncian un nombre abreviado mientras se guarda el nombre completo GAP. Ahora lee el nombre de los datos crudos, verifica anunciantes abreviados o sin nombre tras 4 s al conectar y solo guarda la última banda BLE cuando llega un intervalo RR real.
 • Añade un vigilante y máquina de recuperación al receptor BLE para que emparejamientos rechazados, conexiones colgadas, cortes o bandas silenciosas reintenten y vuelvan a escanear en lugar de dejar la radio parada.

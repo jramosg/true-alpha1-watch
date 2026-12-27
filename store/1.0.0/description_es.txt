@@ -1,4 +1,4 @@
-TrueAlpha1 lleva el DFA α1 en vivo (exponente fractal a corto plazo, escalas 4–16, ventana de 120 s) a tu reloj Garmin mientras corres: con corrección causal de artefactos, métricas de vuelta que excluyen la vuelta anterior, alertas por vibración que esperan lecturas estables y registro de los RR crudos en el archivo .fit.
+TrueAlpha1 lleva el DFA α1 en vivo (exponente fractal a corto plazo, escalas 4-16, ventana de 120 s) a tu reloj Garmin mientras corres, con corrección causal de artefactos, métricas de vuelta que excluyen la vuelta anterior, alertas por vibración que esperan lecturas estables y registro de los RR crudos en el archivo .fit.
 
 BETA: LO VERIFICADO Y LO PENDIENTE
 • Hecho: bit a bit con la referencia float32 del proyecto en 28 vectores y una serie de 10 min; 56 pruebas en el simulador; datos sintéticos.
@@ -13,13 +13,13 @@ Factorización LDL' en banda de Smoothness Priors (λ = 500, como en los trabajo
 Reconstruye latidos omitidos, extra y ectópicos respetando el eje temporal. Con artefactos ≥ 3%, ráfaga de más de 9 latidos o corte de señal (más de 3 s), muestra "--" y la causa (Calentando, Corte, Sin señal, Artefactos, FC baja, RR plano). Un corte ≤ 6 s conserva la ventana (con "~"); uno mayor la reinicia. Los ectópicos por debajo de un 8% aproximado no se detectan.
 
 3. Aviso de transición brusca de FC (~)
-Un sprint, una cuesta fuerte o el inicio de una serie inflan el α1 durante ~2 minutos. TrueAlpha1 detecta saltos bruscos de pulso en la ventana y marca la zona con "~" (transitional = 1 en el FIT): es menos probable confundir ese pico con Zona 2. Avisa; no corrige.
+Un sprint, una cuesta fuerte o el inicio de una serie inflan el α1 durante ~2 minutos. TrueAlpha1 detecta saltos bruscos de pulso en la ventana y marca la zona con "~" (transitional = 1 en el FIT). Es menos probable confundir ese pico con Zona 2. Avisa; no corrige.
 
 4. α1 por vuelta sin contaminación (lap_alpha1_avg y lap_alpha1_end)
-Una media ingenua mezcla los primeros 120 s de cada vuelta con latidos de la vuelta anterior. TrueAlpha1 los descarta antes de calcular lap_alpha1_avg y además registra lap_alpha1_end (media de las últimas evaluaciones no transitorias): pensado para tests escalonados de 4–6 min.
+Una media ingenua mezcla los primeros 120 s de cada vuelta con latidos de la vuelta anterior. TrueAlpha1 los descarta antes de calcular lap_alpha1_avg y además registra lap_alpha1_end (media de las últimas evaluaciones no transitorias). Pensado para tests escalonados de 4-6 min.
 
 5. Flecha de tendencia + alertas hápticas con histéresis
-Anticipa si tu α1 sube, se mantiene o cae antes de VT1. Alertas opcionales por vibración (Desactivadas / Bajo VT1 / Bajo VT1 y VT2): vibran tras 3 evaluaciones consecutivas no transitorias (~30 s), con histéresis y pausa de 60 s.
+Anticipa si tu α1 sube, se mantiene o cae antes de VT1. Alertas opcionales por vibración (Desactivadas / Bajo VT1 / Bajo VT1 y VT2). Vibran tras 3 evaluaciones consecutivas no transitorias (~30 s), con histéresis y pausa de 60 s.
 
 6. Doble radio automática (ANT+ y BLE)
 Se conecta a la banda pectoral por ANT+ (recupera latidos perdidos vía Page 4) o BLE (con reconexión ante fallos GATT). En modo Auto, la primera radio que entrega un RR gana y apaga la otra. Aún sin probar dentro de un campo de datos en un reloj real.
@@ -34,6 +34,6 @@ Graba 11 campos de desarrollador: alpha1, artifact_pct, transitional, los RR cru
 
 REQUISITOS Y LABORATORIO WEB
 • Requiere banda pectoral con RR (Polar H10/H9, Garmin HRM-Pro); el sensor óptico de muñeca no sirve para DFA α1. Consejo BLE: si ya está emparejada por BLE, olvida ese enlace o usa ANT+.
-• Calentamiento: ~2 min corriendo para la primera ventana (120 s). Ajustado con datos sintéticos para carrera (100–195 lpm; bajo ~100 lpm suele mostrar "--").
+• Calentamiento: ~2 min corriendo para la primera ventana (120 s). Ajustado con datos sintéticos para carrera (100-195 lpm; bajo ~100 lpm suele mostrar "--").
 • Nota FIT: exige Registro de datos = Cada segundo (Modo Inteligente pierde latidos); pausas marcadas GAP; Strava borra campos de desarrollador.
 • Web Lab (Beta gratis): analiza .fit (HRVT1/HRVT2, f32 vs f64, tendencias) en https://truealpha1.jonramos.dev
