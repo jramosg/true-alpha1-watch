@@ -700,8 +700,49 @@ def t_soft_gap():
           "no junction: skipped-box DFA == dfa_f2 (bit-exact)")
 
 
+def _qd_threshold_nanpercentile(v, alpha=5.2, width=91):
+    a = np.abs(np.asarray(v, float))
+    h = width // 2
+    pad = np.concatenate([np.full(h, np.nan), a, np.full(h, np.nan)])
+    win = np.lib.stride_tricks.sliding_window_view(pad, width)
+    q1, q3 = np.nanpercentile(win, [25, 75], axis=1)
+    return np.maximum(alpha * (q3 - q1) / 2.0, 1e-9)
+
+
+def t_qd_threshold_matches_nanpercentile():
+    rng = np.random.default_rng(11)
+    series = [
+        800.0 + rng.normal(0.0, 12.0, 40),
+        800.0 + rng.normal(0.0, 12.0, 91),
+        800.0 + rng.normal(0.0, 12.0, 400),
+        430.0 + np.cumsum(rng.normal(0.0, 1.5, 1500)),
+    ]
+    for rr in series:
+        drrs = np.diff(rr, prepend=rr[0])
+        drrs[0] = drrs[1:].mean() if len(drrs) > 1 else 0.0
+        got = D._qd_threshold(drrs)
+        ref = _qd_threshold_nanpercentile(drrs)
+        check(np.array_equal(got, ref),
+              f"qd threshold matches nanpercentile (n={len(rr)})")
+        old = D._qd_threshold
+        D._qd_threshold = _qd_threshold_nanpercentile
+        try:
+            ref_flags = D.lt_detect(rr)
+            ref_corr = D.lt_correct(rr)
+        finally:
+            D._qd_threshold = old
+        check(D.lt_detect(rr) == ref_flags,
+              f"lt_detect matches nanpercentile path (n={len(rr)})")
+        got_corr = D.lt_correct(rr)
+        check(np.array_equal(got_corr[0], ref_corr[0]) and
+              np.array_equal(got_corr[1], ref_corr[1]) and
+              got_corr[2] == ref_corr[2],
+              f"lt_correct matches nanpercentile path (n={len(rr)})")
+
+
 def main():
     t_reference()
+    t_qd_threshold_matches_nanpercentile()
     t_sp()
     t_calibration()
     t_f32_random()

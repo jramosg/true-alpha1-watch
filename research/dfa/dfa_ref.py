@@ -681,7 +681,17 @@ def _qd_threshold(v, alpha=5.2, width=91):
     h = width // 2
     pad = np.concatenate([np.full(h, np.nan), a, np.full(h, np.nan)])
     win = np.lib.stride_tricks.sliding_window_view(pad, width)
-    q1, q3 = np.nanpercentile(win, [25, 75], axis=1)
+    n = win.shape[0]
+    q1 = np.empty(n, dtype=float)
+    q3 = np.empty(n, dtype=float)
+    # Interior windows sit entirely on finite samples. np.percentile matches
+    # np.nanpercentile there and is much cheaper. Edges still need NaN handling.
+    if n <= 2 * h:
+        q1[:], q3[:] = np.nanpercentile(win, [25, 75], axis=1)
+    else:
+        q1[:h], q3[:h] = np.nanpercentile(win[:h], [25, 75], axis=1)
+        q1[-h:], q3[-h:] = np.nanpercentile(win[-h:], [25, 75], axis=1)
+        q1[h:-h], q3[h:-h] = np.percentile(win[h:-h], [25, 75], axis=1)
     return np.maximum(alpha * (q3 - q1) / 2.0, 1e-9)
 
 
