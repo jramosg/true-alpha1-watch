@@ -83,7 +83,6 @@ class WarmupReadiness {
     private var _warmupHr as Float = 0.0f;
     private var _warmupAlt as Float = ALT_UNSET;
     private var _score as Float = Limits.FIT_NONE;
-    private var _zScore as Float = 0.0f;
     private var _calibrating as Boolean = false;
 
     public function initialize() {
@@ -186,7 +185,6 @@ class WarmupReadiness {
         _warmupHr = 0.0f;
         _warmupAlt = ALT_UNSET;
         _score = Limits.FIT_NONE;
-        _zScore = 0.0f;
         _calibrating = false;
         loadBaseline();
     }
@@ -361,20 +359,18 @@ class WarmupReadiness {
             var labSd = (_labBaseSd >= 0.03f && _labBaseSd <= 0.30f)
                 ? _labBaseSd : DEFAULT_LAB_SD;
             var adj = _warmupA1 - HR_SLOPE * (_warmupHr - _labBaseHr.toFloat());
-            _zScore = (adj - _labBaseA1) / labSd;
-            _score = zToScore(_zScore);
+            var zLab = (adj - _labBaseA1) / labSd;
+            _score = zToScore(zLab);
             return;
         }
         if (isLabConfigInvalid()) {
             _calibrating = false;
             _score = Limits.FIT_NONE;
-            _zScore = 0.0f;
             return;
         }
         if (_baseCount < MIN_BASE_SESSIONS || _baseA1 <= 0.0f) {
             _calibrating = true;
             _score = Limits.FIT_NONE;
-            _zScore = 0.0f;
             return;
         }
         _calibrating = false;
@@ -383,8 +379,8 @@ class WarmupReadiness {
             sd = SD_FLOOR;
         }
         var adjAuto = _warmupA1 - HR_SLOPE * (_warmupHr - _baseHr);
-        _zScore = (adjAuto - _baseA1) / sd;
-        _score = zToScore(_zScore);
+        var zAuto = (adjAuto - _baseA1) / sd;
+        _score = zToScore(zAuto);
     }
 
     // Called from onTimerReset(): only commits short saved warm-ups (>= 7 min)
@@ -481,10 +477,6 @@ class WarmupReadiness {
 
     public function getScore() as Float {
         return _score;
-    }
-
-    public function getZScore() as Float {
-        return _zScore;
     }
 
     public function calProgressText() as String {

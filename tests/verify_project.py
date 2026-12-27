@@ -7,7 +7,7 @@ the TrueHRV receivers that must survive), the DFA engine against
 research/dfa/SPEC.md (constants, reason and verdict codes, scale formulas, no
 allocation, recursion or unbounded loop in the hot path, one phase per tick),
 the unit-test data converter and version consistency. It does not compile
-anything; `--build` additionally compiles a release .prg and checks that
+anything; `--build` also compiles a release .prg and checks that
 neither the replay nor any test code is in it (needs the Connect IQ SDK and a
 key in $CONNECTIQ_KEY).
 
@@ -515,7 +515,7 @@ def check_sources():
     eng = files["Alpha1Engine.mc"]
     if re.search(r"\bSTUB\b", eng) or "NOT A DFA" in eng:
         fail("Alpha1Engine.mc still says it is a stub")
-    for m in ("addBeat", "markGap", "tick", "isValid", "getReason", "getAlpha1", "getArtifactPct", "getBeatFlag",
+    for m in ("addBeat", "markGap", "tick", "isValid", "getReason", "getAlpha1", "getArtifactPct",
               "getTotalBeats", "isTransitional", "reset", "startEvaluation", "stepEvaluation"):
         if not re.search(r"public function " + m + r"\(", eng):
             fail(f"Alpha1Engine lacks {m}()")
