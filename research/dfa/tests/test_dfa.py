@@ -722,6 +722,9 @@ def t_qd_threshold_matches_nanpercentile():
     nan_rr[210] = 450.0
     nan_rr[211] = 1150.0
     series.append(nan_rr)
+    long_rr = 800.0 + rng.normal(0.0, 8.0, 4200)
+    long_rr[2092:2094] = [450.0, 1150.0]
+    series.append(long_rr)
     for rr in series:
         old = D._qd_threshold
         D._qd_threshold = _qd_threshold_nanpercentile
