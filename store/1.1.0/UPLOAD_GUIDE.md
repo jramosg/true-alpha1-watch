@@ -85,7 +85,7 @@ Edge real: `RAW_OUT=store/edge scripts/screenshots.sh …` y
 ## 4. Después de subir: probar en tu Edge 540
 
 1. Instala la versión desde Garmin Connect / Connect IQ en el Edge.
-2. En el Edge: perfil de ciclismo → pantallas de datos → añade el campo
+2. En el Edge: perfil de ciclismo, luego pantallas de datos, luego añade el campo
    TrueAlpha1 (1 campo grande se ve mejor; también valen 2, 3 y 6).
 3. Ajustes de la app: *Junto a alpha1* = **Auto**. Si no sale el juego de bici,
    prueba **Bici** forzado y anota qué pasa. *Promedio de potencia*: 3 s;
