@@ -21,8 +21,6 @@ function makeTestBikeState(hasPwr as Boolean) as FieldState {
     st.sWatt = "W";
     st.sAlphaShort = "A1";
     st.sLabelHr = "HR";
-    st.sLabelSpeed = "SPD";
-    st.sUnitRpm = "rpm";
     st.sUnitPct = "%";
     st.sLabelCadence = "RPM";
     st.bike = true;
