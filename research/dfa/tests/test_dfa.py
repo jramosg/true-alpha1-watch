@@ -717,6 +717,11 @@ def t_qd_threshold_matches_nanpercentile():
         800.0 + rng.normal(0.0, 12.0, 400),
         430.0 + np.cumsum(rng.normal(0.0, 1.5, 1500)),
     ]
+    nan_rr = 800.0 + rng.normal(0.0, 8.0, 400)
+    nan_rr[200] = np.nan
+    nan_rr[210] = 450.0
+    nan_rr[211] = 1150.0
+    series.append(nan_rr)
     for rr in series:
         old = D._qd_threshold
         D._qd_threshold = _qd_threshold_nanpercentile
@@ -728,7 +733,7 @@ def t_qd_threshold_matches_nanpercentile():
         check(D.lt_detect(rr) == ref_flags,
               f"lt_detect matches nanpercentile path (n={len(rr)})")
         got_corr = D.lt_correct(rr)
-        check(np.array_equal(got_corr[0], ref_corr[0]) and
+        check(np.array_equal(got_corr[0], ref_corr[0], equal_nan=True) and
               np.array_equal(got_corr[1], ref_corr[1]) and
               got_corr[2] == ref_corr[2],
               f"lt_correct matches nanpercentile path (n={len(rr)})")

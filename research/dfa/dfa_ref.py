@@ -684,7 +684,7 @@ def _qd_threshold(v, alpha=5.2, width=91):
     n = win.shape[0]
     q1 = np.empty(n, dtype=float)
     q3 = np.empty(n, dtype=float)
-    if n <= 2 * h:
+    if n <= 2 * h or not np.isfinite(a).all():
         q1[:], q3[:] = np.nanpercentile(win, [25, 75], axis=1)
     else:
         q1[:h], q3[:h] = np.nanpercentile(win[:h], [25, 75], axis=1)
