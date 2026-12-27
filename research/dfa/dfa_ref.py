@@ -684,8 +684,6 @@ def _qd_threshold(v, alpha=5.2, width=91):
     n = win.shape[0]
     q1 = np.empty(n, dtype=float)
     q3 = np.empty(n, dtype=float)
-    # Interior windows sit entirely on finite samples. np.percentile matches
-    # np.nanpercentile there and is much cheaper. Edges still need NaN handling.
     if n <= 2 * h:
         q1[:], q3[:] = np.nanpercentile(win, [25, 75], axis=1)
     else:

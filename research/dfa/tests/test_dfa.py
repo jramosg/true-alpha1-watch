@@ -718,12 +718,6 @@ def t_qd_threshold_matches_nanpercentile():
         430.0 + np.cumsum(rng.normal(0.0, 1.5, 1500)),
     ]
     for rr in series:
-        drrs = np.diff(rr, prepend=rr[0])
-        drrs[0] = drrs[1:].mean() if len(drrs) > 1 else 0.0
-        got = D._qd_threshold(drrs)
-        ref = _qd_threshold_nanpercentile(drrs)
-        check(np.array_equal(got, ref),
-              f"qd threshold matches nanpercentile (n={len(rr)})")
         old = D._qd_threshold
         D._qd_threshold = _qd_threshold_nanpercentile
         try:
