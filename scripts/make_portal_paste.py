@@ -35,6 +35,13 @@ def versions():
     return sorted(found, key=lambda v: tuple(int(n) for n in v.split(".")))
 
 
+def previous_version(version):
+    """Return the preceding store version, if one exists."""
+    all_versions = versions()
+    index = all_versions.index(version)
+    return all_versions[index - 1] if index else None
+
+
 def build(version):
     folder = STORE / version
 
@@ -42,17 +49,37 @@ def build(version):
         return (folder / name).read_text(encoding="utf-8")
 
     name_en, name_es = names_for(version)
-    sections = [
-        ("APP NAME (English)", name_en),
-        ("APP NAME (Spanish)", name_es),
-        ("DESCRIPTION (English)", read("description_en.txt")),
-        ("DESCRIPTION (Spanish)", read("description_es.txt")),
+    previous = previous_version(version)
+    sections = []
+    if previous is None:
+        previous_names = None
+        previous_folder = None
+    else:
+        previous_names = names_for(previous)
+        previous_folder = STORE / previous
+
+    if previous_names is None or name_en != previous_names[0]:
+        sections.append(("APP NAME (English)", name_en))
+    if previous_names is None or name_es != previous_names[1]:
+        sections.append(("APP NAME (Spanish)", name_es))
+    for locale, filename in (("English", "description_en.txt"),
+                             ("Spanish", "description_es.txt")):
+        description = read(filename)
+        previous_description = (
+            (previous_folder / filename).read_text(encoding="utf-8")
+            if previous_folder else None
+        )
+        if (previous_description is None
+                or description.strip() != previous_description.strip()):
+            sections.append((f"DESCRIPTION ({locale})", description))
+    sections.extend([
         ("WHAT'S NEW (English)", read("whats_new_en.txt")),
         ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
-    ]
+    ])
     header = (
         f"TrueAlpha1 {version}: texts for the Connect IQ portal.\n"
         "Copy what is between two ##### lines, without the ##### lines.\n"
+        "APP NAME and DESCRIPTION appear only when changed from the previous version.\n"
         "Plain text, no angle brackets (the portal rejects them).\n"
         "Limit: 4000 characters per field.\n"
     )
