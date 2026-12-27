@@ -1,0 +1,3 @@
+Version 1.2.5
+
+• Warm-up Readiness now plays its lock cue (two light taps, or the success tone) even when Zone alerts are Off. VT1/VT2 alerts still follow that setting. Setting Warm-up readiness check to Off still turns readiness off.

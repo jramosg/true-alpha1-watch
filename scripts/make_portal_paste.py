@@ -16,9 +16,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
-NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
-NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+NAME_EN = "TrueAlpha1: Live DFA α1, HRV & Zone 2"
+NAME_ES = "TrueAlpha1: DFA α1, VFC y Zona 2"
+LEGACY_NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
+LEGACY_NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
+LEGACY_BEFORE = (1, 2, 5)
 VERSION_DIR = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def names_for(version):
+    if tuple(int(n) for n in version.split(".")) < LEGACY_BEFORE:
+        return LEGACY_NAME_EN, LEGACY_NAME_ES
+    return NAME_EN, NAME_ES
 
 
 def versions():
@@ -29,23 +38,58 @@ def versions():
     return sorted(found, key=lambda v: tuple(int(n) for n in v.split(".")))
 
 
+def previous_version(version):
+    """Return the preceding store version, if one exists."""
+    all_versions = versions()
+    index = all_versions.index(version)
+    return all_versions[index - 1] if index else None
+
+
 def build(version):
     folder = STORE / version
 
     def read(name):
         return (folder / name).read_text(encoding="utf-8")
 
-    sections = [
-        ("APP NAME (English)", NAME_EN),
-        ("APP NAME (Spanish)", NAME_ES),
-        ("DESCRIPTION (English)", read("description_en.txt")),
-        ("DESCRIPTION (Spanish)", read("description_es.txt")),
-        ("WHAT'S NEW (English)", read("whats_new_en.txt")),
-        ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
-    ]
+    name_en, name_es = names_for(version)
+    previous = previous_version(version)
+    sections = []
+    if previous is None:
+        previous_names = None
+        previous_folder = None
+    else:
+        previous_names = names_for(previous)
+        previous_folder = STORE / previous
+
+    if previous_names is None or name_en != previous_names[0]:
+        sections.append(("APP NAME (English)", name_en))
+    if previous_names is None or name_es != previous_names[1]:
+        sections.append(("APP NAME (Spanish)", name_es))
+    for locale, filename in (
+        ("English", "description_en.txt"),
+        ("Spanish", "description_es.txt"),
+    ):
+        description = read(filename)
+        previous_description = (
+            (previous_folder / filename).read_text(encoding="utf-8")
+            if previous_folder
+            else None
+        )
+        if (
+            previous_description is None
+            or description.strip() != previous_description.strip()
+        ):
+            sections.append((f"DESCRIPTION ({locale})", description))
+    sections.extend(
+        [
+            ("WHAT'S NEW (English)", read("whats_new_en.txt")),
+            ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
+        ]
+    )
     header = (
         f"TrueAlpha1 {version}: texts for the Connect IQ portal.\n"
         "Copy what is between two ##### lines, without the ##### lines.\n"
+        "APP NAME and DESCRIPTION appear only when changed from the previous version.\n"
         "Plain text, no angle brackets (the portal rejects them).\n"
         "Limit: 4000 characters per field.\n"
     )

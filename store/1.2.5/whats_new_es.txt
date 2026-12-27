@@ -1,0 +1,3 @@
+Versión 1.2.5
+
+• Al bloquear la Preparación en calentamiento, el reloj da los dos toques ligeros (o el tono de éxito) aunque Alertas de zona esté en Desactivadas. Las alertas VT1/VT2 siguen ese ajuste. Si Preparación en calentamiento está en Desactivada, la preparación sigue apagada.
