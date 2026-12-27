@@ -20,10 +20,10 @@ running pace with the cycling cockpit:
    compact single-line labels (20% of cell height, floored at `FONT_XTINY`) and
    large `FONT_NUMBER_*` digits in every cell, ordered by column:
    - **Row 0**: live `A1 AER` (zone color, trend arrow, or countdown reason like
-     `Warm-up 75s`) | **Power** (`W 3s`, configurable 1 / 3 / 5 / 10 / 30 s) —
+     `Warm-up 75s`) | **Power** (`W 3s`, configurable 1 / 3 / 5 / 10 / 30 s),
      or **HR** when no power meter has been seen (`!hasPower`)
    - **Row 1**: **Heart rate** (`HR`, directly under `alpha1`) | **Lap power**
-     (`Lap W`, directly under `W 3s`) — or **Speed** (`km/h`/`mph`) | **Lap
+     (`Lap W`, directly under `W 3s`), or **Speed** (`km/h`/`mph`) | **Lap
      speed** (`Lap km/h`/`Lap mph`) when riding without a power meter
    - **Row 2**: **Lap alpha1** (`Lap A1`, discarding the first 120 s with a
      live settle countdown like `45s`) | **Rolling alpha1** (`A1 3m`, last 1 to
@@ -36,7 +36,7 @@ running pace with the cycling cockpit:
    current sample with a colored live dot.
 
 In **2-Fields** (`h < 75%` of screen height on Edge 530/540/840/1040/1050), the
-field renders a clean **3 x 2 grid of 6 equal cards** (Rows 0–2: `alpha1` |
+field renders a clean **3 x 2 grid of 6 equal cards** (Rows 0-2: `alpha1` |
 `W 3s`, `HR` | `Lap W`, `Lap A1` | `A1 Nm`) without squashing the sparkline.
 In **3/4-Field** rows, `M` shows `alpha1` beside a 2x2 (`W 3s` | `HR`, `Lap W`
 | `Lap A1`) or 1x2 (`W 3s` | `HR`) card set; on **round watches** `L` keeps the
@@ -63,7 +63,7 @@ No FIT field was added: the Edge already records power, and the analyzer reads
 it. TrueAlpha1 FIT files from an Edge load in TrueAlpha1 Lab like watch files;
 since 1.1.0:
 
-- When the Edge FIT carries `rr_ticks` without native `heart_rate` (e.g., strap
+- When the Edge FIT carries `rr_ticks` without native `heart_rate` (for example, strap
   paired only to the data field), `fit_parser.py` synthesizes 1 Hz HR from the
   gap-free RR segments and backfills lap `avg_hr` / `max_hr`.
 - Silent mid-ride RR-stream outages > 6 s without a `flag=6` marker (such as a
@@ -79,9 +79,9 @@ since 1.1.0:
 - **Verified**:
   - Live `alpha1` on segment 2 matched `research/dfa/dfa_f32.py` bit-for-bit
     at the expected pipeline lag across `121/199` transitions (remaining diffs
-    only from 1 Hz vs beat-synchronous alignment).
-  - Clean lap `alpha1` dropped across the three 220 W SST blocks (`0.82 ->
-    0.74 -> 0.69`), and the analyzer recovered `HRVT1 = 151.8 bpm / 220.1 W`
+    only from 1 Hz versus beat-synchronous alignment).
+  - Clean lap `alpha1` dropped across the three 220 W SST blocks (`0.82`, then
+    `0.74`, then `0.69`), and the analyzer recovered `HRVT1 = 151.8 bpm / 220.1 W`
     (`237.8 W` fresh), `HRVT2 = 159.1 bpm / 234.0 W` (`263.0 W` fresh),
     fatigue drift `-0.097 / 10 min`, and all 7 session stages.
   - Real-device photo feedback (`IMG_6321`): center text in the original grid
