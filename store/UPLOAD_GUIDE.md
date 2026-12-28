@@ -4,7 +4,7 @@ Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.ga
 
 > **Listing texts live in one folder per version** (`store/1.0.0/`, `store/1.1.0/`, ...), each with the description and what's new in English and Spanish plus a `PASTE_IN_PORTAL.txt` that gathers them for pasting. Images are shared and stay in `store/`. For the 1.1.0 (Edge) upload steps, see [1.1.0/UPLOAD_GUIDE.md](1.1.0/UPLOAD_GUIDE.md) (Spanish).
 >
-> **Adding a version:** copy the previous folder to `store/<version>/`, edit the four texts, run `python3 scripts/make_portal_paste.py <version>`; `tests/verify_project.py` checks that the manifest version has a folder, that the texts stay within the portal limits and that the paste file is current.
+> **Adding a version.** Copy the previous folder to `store/<version>/`, edit the four texts, run `python3 scripts/make_portal_paste.py <version>`; `tests/verify_project.py` checks that the manifest version has a folder, that the texts stay within the portal limits and that the paste file is current.
 >
 > The portal rejects the characters `<` and `>` in text fields. The texts in this folder no longer contain them (`tests/verify_project.py` checks it); if you pasted an older version of the public description with "< 3%" or "> 3 s" it was edited, so re-paste it only if you update that listing.
 
@@ -13,9 +13,9 @@ Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.ga
 ## Step 1. App package (`.iq`)
 
 Upload the compiled multi-device release package:
-- **File:** [bin/TrueAlpha1.iq](../bin/TrueAlpha1.iq) (`5.2 MB`, 93 supported Garmin watches, EN + ES)
+- **File.** [bin/TrueAlpha1.iq](../bin/TrueAlpha1.iq) (`5.2 MB`, 93 supported Garmin watches, EN + ES)
 
-> **Wording note:**
+> **Wording note.**
 > Per [README.md](../README.md), the engine is verified in the Connect IQ simulator and on synthetic data, there is one real run on a fenix 7 Pro Solar and one on an Edge 540, and nothing has been compared against ECG or Kubios.
 > - Use only the store wording the outcome table of [docs/REAL_WORLD_VALIDATION.md](../docs/REAL_WORLD_VALIDATION.md) allows. Until the reference experiment (g) of that document is done, the listing must not say that the output is validated, laboratory- or research-grade, equal to Kubios, or better than other fields.
 
@@ -35,11 +35,11 @@ Upload the compiled multi-device release package:
 
 ### Descriptions and release notes (plain text, no Markdown)
 Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit** per field. The descriptions keep the *Data Recording = Every Second* (Smart Recording) and pause `GAP` notes. Paste from the folder of the version you upload (`tests/verify_project.py` checks the limit), either the four files or the single `PASTE_IN_PORTAL.txt`:
-- **English Description:** `store/<version>/description_en.txt`
-- **Spanish Description:** `store/<version>/description_es.txt`
-- **English What's New:** `store/<version>/whats_new_en.txt`
-- **Spanish What's New:** `store/<version>/whats_new_es.txt`
-- **All of them in portal order:** `store/<version>/PASTE_IN_PORTAL.txt`
+- **English Description.** `store/<version>/description_en.txt`
+- **Spanish Description.** `store/<version>/description_es.txt`
+- **English What's New.** `store/<version>/whats_new_en.txt`
+- **Spanish What's New.** `store/<version>/whats_new_es.txt`
+- **All of them in portal order.** `store/<version>/PASTE_IN_PORTAL.txt`
 
 `store/1.0.0/` is what the public listing says today; it is kept as it is for the record.
 
