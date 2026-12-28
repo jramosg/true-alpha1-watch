@@ -188,6 +188,8 @@ class Alpha1Engine {
     private var _artPct as Float = 0.0f;
     private var _trans as Boolean = false;
     private var _evalCount as Number = 0;
+    // Runtime copy of the live artifact gate. reset() leaves it alone.
+    private var _artMaxPct as Float = ART_MAX_PCT;
 
     private var _totalBeats as Number = 0;
 
@@ -227,6 +229,12 @@ class Alpha1Engine {
         _afterGap = false;
         _factN = 0;
         showNothing();
+    }
+
+    // Live artifact gate, percent of corrected beats in the window.
+    // Survives reset() so a new activity keeps the setting.
+    public function setArtMaxPct(pct as Float) as Void {
+        _artMaxPct = pct;
     }
 
     // TEST ONLY ((:debug): not in the release build): the vectors recorded
@@ -657,7 +665,7 @@ class Alpha1Engine {
             reason = Alpha1Reason.WARMUP;
         } else if (n < N_MIN) {
             reason = Alpha1Reason.FEW_BEATS;
-        } else if (art >= ART_MAX_PCT) {
+        } else if (art >= _artMaxPct) {
             reason = Alpha1Reason.ARTIFACTS;
         } else if (best > RUN_MAX) {
             reason = Alpha1Reason.BURST;

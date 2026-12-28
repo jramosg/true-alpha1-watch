@@ -5,6 +5,16 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+### Added
+- Add a setting for the live alpha1 artifact gate. Default stays 3 %. Raising it shows alpha1 more often and the number is less reliable.
+
+## [1.2.6] - 2026-12-28
+
+### Changed
+- Refresh the Connect IQ listing with HRV, Zone 2 and TRUE LABS sign-up links.
+- Remove unused labels and write-only state from the data field. Readings and
+  alerts stay the same as in 1.2.5.
+
 ## [1.2.5] - 2026-12-23
 
 ### Fixed

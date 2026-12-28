@@ -73,6 +73,9 @@
                     <listEntry value="2">@Strings.SetAlertVt1Vt2</listEntry>
                 </settingConfig>
             </setting>
+            <setting propertyKey="@Properties.artMaxPct" title="@Strings.SetArtMaxPct" prompt="@Strings.PromptArtMaxPct">
+                <settingConfig type="numeric" min="3" max="15"/>
+            </setting>
         </group>
         <group id="groupReadiness" title="@Strings.GroupReadiness">
             <setting propertyKey="@Properties.readinessMode" title="@Strings.SetReadinessMode">

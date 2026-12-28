@@ -1,6 +1,6 @@
 # TrueAlpha1 Garmin Connect IQ store listing (EN / ES)
 
-> This file documents the **1.2.5** listing and stays aligned with `store/1.2.5/PASTE_IN_PORTAL.txt`. Historical versions remain under `store/<version>/` (`store/1.0.0/` through `store/1.2.5/`).
+> This file documents the **1.2.6** listing and stays aligned with `store/1.2.6/PASTE_IN_PORTAL.txt`. Historical versions remain under `store/<version>/` (`store/1.0.0/` through `store/1.2.6/`).
 
 Ready-to-paste copy for the Garmin Connect IQ Developer Portal (plain text, no angle brackets, ≤ 4000 characters per description field). Every statement below is limited to what the repository evidence supports (see [VALIDATION.md](VALIDATION.md), [../research/dfa/REPORT.md](../research/dfa/REPORT.md) and the ongoing real-world experiments in [REAL_WORLD_VALIDATION.md](REAL_WORLD_VALIDATION.md)). The listing describes TrueAlpha1's own design and test status; it makes no claim about other apps.
 
@@ -64,12 +64,12 @@ BETA STATUS AND REQUIREMENTS
 • Requires a chest strap sending RR intervals (Polar H10/H9, Garmin HRM-Pro); wrist optical HR cannot be used. Unpair BLE on the watch or use ANT+. Allow ~2 minutes warm-up. Tuned for 100-195 bpm.
 ```
 
-### What's new in v1.2.5 (copy-paste, 234 chars)
+### What's new in v1.2.6 (copy-paste, 160 chars)
 
 ```text
-Version 1.2.5
+Version 1.2.6
 
-• Warm-up Readiness now plays its lock cue (two light taps, or the success tone) even when Zone alerts are Off. VT1/VT2 alerts still follow that setting. Setting Warm-up readiness check to Off still turns readiness off.
+• The Connect IQ listing now names HRV, Zone 2 and Garmin Edge, and links to free TRUE LABS sign-up. The data field reads and alerts as in 1.2.5.
 ```
 
 ---
@@ -119,10 +119,10 @@ ESTADO BETA Y REQUISITOS
 • Requiere banda pectoral con intervalos RR (Polar H10/H9, Garmin HRM-Pro); la FC óptica de muñeca no sirve. Desempareja BLE en el reloj o usa ANT+. Calentamiento ~2 min. Ajustado para 100-195 lpm.
 ```
 
-### Novedades de la v1.2.5 (copiar y pegar, 284 caracteres)
+### Novedades de la v1.2.6 (copiar y pegar, 167 caracteres)
 
 ```text
-Versión 1.2.5
+Versión 1.2.6
 
-• Al bloquear la Preparación en calentamiento, el reloj da los dos toques ligeros (o el tono de éxito) aunque Alertas de zona esté en Desactivadas. Las alertas VT1/VT2 siguen ese ajuste. Si Preparación en calentamiento está en Desactivada, la preparación sigue apagada.
+• La ficha de Connect IQ nombra HRV, Zona 2 y Garmin Edge, y enlaza al registro gratuito de TRUE LABS. El campo de datos lee y avisa igual que en 1.2.5.
 ```
