@@ -681,7 +681,19 @@ def _qd_threshold(v, alpha=5.2, width=91):
     h = width // 2
     pad = np.concatenate([np.full(h, np.nan), a, np.full(h, np.nan)])
     win = np.lib.stride_tricks.sliding_window_view(pad, width)
-    q1, q3 = np.nanpercentile(win, [25, 75], axis=1)
+    n = win.shape[0]
+    q1 = np.empty(n, dtype=float)
+    q3 = np.empty(n, dtype=float)
+    if n <= 2 * h or not np.isfinite(a).all():
+        q1[:], q3[:] = np.nanpercentile(win, [25, 75], axis=1)
+    else:
+        q1[:h], q3[:h] = np.nanpercentile(win[:h], [25, 75], axis=1)
+        q1[-h:], q3[-h:] = np.nanpercentile(win[-h:], [25, 75], axis=1)
+        # Percentile copies the overlapping windows into a dense array.
+        batch = 2048
+        for start in range(h, n - h, batch):
+            rows = slice(start, min(start + batch, n - h))
+            q1[rows], q3[rows] = np.percentile(win[rows], [25, 75], axis=1)
     return np.maximum(alpha * (q3 - q1) / 2.0, 1e-9)
 
 

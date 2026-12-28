@@ -31,7 +31,7 @@ Upload the compiled multi-device release package:
 | **Category** | `Health & Fitness` / `Running` |
 | **Pricing** | `Free` |
 | **Supported Languages** | `English`, `Spanish` |
-| **Version** | the one in `manifest.xml` (currently `1.1.0`) |
+| **Version** | the one in `manifest.xml` (currently `1.2.6`) |
 
 ### Descriptions and release notes (plain text, no Markdown)
 Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit** per field. The descriptions keep the *Data Recording = Every Second* (Smart Recording) and pause `GAP` notes. Paste from the folder of the version you upload (`tests/verify_project.py` checks the limit), either the four files or the single `PASTE_IN_PORTAL.txt`:
