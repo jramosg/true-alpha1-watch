@@ -5,6 +5,9 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+### Added
+- Add a setting for the live alpha1 artifact gate. Default stays 3 %. Raising it shows alpha1 more often and the number is less reliable.
+
 ## [1.2.6] - 2026-12-28
 
 ### Changed
