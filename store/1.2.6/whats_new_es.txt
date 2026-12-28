@@ -1,0 +1,3 @@
+Versión 1.2.6
+
+• La ficha de Connect IQ nombra HRV, Zona 2 y Garmin Edge, y enlaza al registro gratuito de TRUE LABS. El campo de datos lee y avisa igual que en 1.2.5.

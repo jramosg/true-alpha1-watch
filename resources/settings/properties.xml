@@ -19,5 +19,6 @@
         <property id="warmupBaseHr" type="number">0</property>
         <property id="warmupBaseSd" type="float">0.0</property>
         <property id="hrVt1Cap" type="number">160</property>
+        <property id="artMaxPct" type="number">3</property>
     </properties>
 </resources>

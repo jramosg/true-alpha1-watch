@@ -346,6 +346,7 @@ class Alpha1Field extends WatchUi.DataField {
             (System.getDeviceSettings().paceUnits == System.UNIT_STATUTE);
         rebuildBikeLabels();
         _readiness.configure(_cfg);
+        _engine.setArtMaxPct(_cfg.artMaxPct.toFloat());
     }
 
     private function rebuildBikeLabels() as Void {

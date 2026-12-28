@@ -9,7 +9,7 @@ window) from a chest strap, next to heart rate and pace, and writes both raw RR
 intervals (with per-beat artifact verdicts) and live alpha1 values to the FIT
 file for offline analysis.
 
-**`1.2.5` fires the Warm-up Readiness lock cue even when zone alerts are Off. `1.2.4` improves BLE recovery after missing RR intervals, respects alert preferences on readiness lock, groups Connect IQ settings with unified Spanish copy, and links baseline settings to the unified TRUE LABS portal. `1.2.3` reduces the work needed for DFA calculations and screen updates. `1.2.2` added a BLE receiver watchdog and recovery state machine and fixed `BLE: Last used` matching for straps such as the Polar H10 (raw advertising local names, GAP verification for shortened/unnamed HR scans, and saving `lastBle` only after an RR interval arrives). TrueAlpha1 is on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66); `1.2.1` fixed long-short R-peak timing pairs and `1.2.0` added the live submaximal Warm-up Readiness Index (native `DataFieldAlert`, separate run/bike on-device baselines, 6-hour split-session guard, steep running slope filter, acute hypoxic altitude + camp acclimation, and FIT `warmup_readiness` field) on top of the Edge 8-field cockpit. See [docs/EDGE_BIKE.md](docs/EDGE_BIKE.md) and [docs/FIT_FIELDS.md](docs/FIT_FIELDS.md).** Tested end to end in the Connect IQ 9.3.0
+**`1.2.6` refreshes the Connect IQ listing and drops unused field labels. `1.2.5` fires the Warm-up Readiness lock cue even when zone alerts are Off. `1.2.4` improves BLE recovery after missing RR intervals, respects alert preferences on readiness lock, groups Connect IQ settings with unified Spanish copy, and links baseline settings to the unified TRUE LABS portal. `1.2.3` reduces the work needed for DFA calculations and screen updates. `1.2.2` added a BLE receiver watchdog and recovery state machine and fixed `BLE: Last used` matching for straps such as the Polar H10 (raw advertising local names, GAP verification for shortened/unnamed HR scans, and saving `lastBle` only after an RR interval arrives). TrueAlpha1 is on the [Connect IQ Store](https://apps.garmin.com/apps/f45763c7-44c3-4c9d-b8f7-904053d25e66); `1.2.1` fixed long-short R-peak timing pairs and `1.2.0` added the live submaximal Warm-up Readiness Index (native `DataFieldAlert`, separate run/bike on-device baselines, 6-hour split-session guard, steep running slope filter, acute hypoxic altitude + camp acclimation, and FIT `warmup_readiness` field) on top of the Edge 8-field cockpit. See [docs/EDGE_BIKE.md](docs/EDGE_BIKE.md) and [docs/FIT_FIELDS.md](docs/FIT_FIELDS.md).** Tested end to end in the Connect IQ 9.3.0
 simulator with the full validated DFA alpha1 pipeline (`source/Alpha1Engine.mc`
 ported from `research/dfa/SPEC.md`), bit-exact with the reference `float32`
 port across the 28 research test vectors (the short signal gap included) and a
@@ -71,9 +71,11 @@ haptic vibration alerts (*Off / Below VT1 / Below VT1 and VT2*) fire only after
 When alpha1 is not valid the field shows `--` and the reason (`Searching`,
 `No RR data`, `Warm-up`, `Gap`, `No signal`, `Artifacts`, `Low HR`, `Flat RR`);
 a number appears only when the quality gate passes: a full 120 s corrected
-window, at least 100 beats, under 3 % corrected beats, and no consecutive
-artifact burst longer than 9 beats. After 3 s without beats the field hides the
-value; a gap of up to 6 s keeps the window (nothing is interpolated across it),
+window, at least 100 beats, corrected beats under the live artifact limit,
+and no consecutive artifact burst longer than 9 beats. The live artifact
+limit defaults to 3 % and the setting can raise it. After 3 s without beats
+the field hides the value; a gap of up to 6 s keeps the window (nothing is
+interpolated across it),
 and a signal gap longer than 6 s, of unknown length or with lost beats
 restarts the window (drops of up to five beats are reconstructed as `MISSED`,
 see [docs/METHODS.md](docs/METHODS.md)). The gate is not infallible.

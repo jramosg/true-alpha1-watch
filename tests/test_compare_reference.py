@@ -103,9 +103,16 @@ def shifted_bias(w, delta):
 
 
 # ---------------------------------------------- offset, bias, bias detection
+@lru_cache(maxsize=1)
+def clean_comparison():
+    """Shared read-only baseline for the same deterministic watch and reference."""
+    w, ref, _ = make_pair()
+    return C.compare(w, ref)
+
+
 def test_recovers_known_offset():
     w, ref, _ = make_pair()
-    res = C.compare(w, ref)
+    res = clean_comparison()
     al = res["alignment"]
     assert abs(al["offset_s"] - 7.5) < 0.05, al
     assert al["quality"] == "good" and al["match_frac"] > 0.95, al
@@ -124,8 +131,7 @@ def test_recovers_offset_not_multiple_of_grid_and_negative():
 
 
 def test_identical_beats_have_zero_bias_against_causal_reference():
-    w, ref, _ = make_pair()
-    res = C.compare(w, ref)
+    res = clean_comparison()
     st = res["methods"]["causal"]["stats"]
     assert st["n"] >= 60, st
     assert abs(st["bias"]) < 1e-6 and st["sd"] < 1e-6, st
@@ -151,7 +157,7 @@ def test_detects_injected_alpha1_bias():
     crit = {c["id"]: c for c in res["criteria"]}
     assert crit["C1"]["status"] == "FAIL", crit["C1"]
     assert C.verdict(res["criteria"]) == "FAIL"
-    clean = {c["id"]: c for c in C.compare(w, ref)["criteria"]}
+    clean = {c["id"]: c for c in clean_comparison()["criteria"]}
     assert clean["C1"]["status"] == "PASS" and clean["C2"]["status"] == "PASS"
 
 
@@ -167,11 +173,10 @@ def test_manual_offset_override():
 
 
 def test_unequal_lengths_and_signal_gap():
-    full, ref, _ = make_pair()
     w, ref2, _ = make_pair(hole=(250.0, 270.0))
     res = C.compare(w, ref2)
     assert abs(res["alignment"]["offset_s"] - 7.5) < 0.05, res["alignment"]
-    ok = C.compare(full, ref)
+    ok = clean_comparison()
     st, st0 = res["methods"]["causal"], ok["methods"]["causal"]
     assert st["stats"]["n"] < st0["stats"]["n"]
     # after the hole the watch restarts its 120 s warm-up, the reference
