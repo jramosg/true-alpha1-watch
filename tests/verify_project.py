@@ -267,6 +267,16 @@ def check_resources():
                 fail(
                     f"settings.xml hrVt1Cap bounds must be min='110' max='210', got {cfg.attrib if cfg is not None else None}"
                 )
+        if pkey == "@Properties.artMaxPct":
+            cfg = s.find("settingConfig")
+            if (
+                cfg is None
+                or cfg.attrib.get("min") != "3"
+                or cfg.attrib.get("max") != "15"
+            ):
+                fail(
+                    f"settings.xml artMaxPct bounds must be min='3' max='15', got {cfg.attrib if cfg is not None else None}"
+                )
     if "debugReplay" in props or "debugReplay" in settings_txt:
         fail(
             "debugReplay must exist only in resources-debug, not in the release resources/settings"
@@ -286,6 +296,8 @@ def check_resources():
         )
     if defaults.get("hrVt1Cap") != "160":
         fail(f"hrVt1Cap default must be 160, got {defaults.get('hrVt1Cap')}")
+    if defaults.get("artMaxPct") != "3":
+        fail(f"artMaxPct default must be 3, got {defaults.get('artMaxPct')}")
     ok(
         f"settings: {len(props)} properties in {len(groups)} groups, all in settings.xml; debugReplay only in resources-debug"
     )
