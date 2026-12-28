@@ -5,6 +5,13 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+## [1.2.6] - 2026-12-28
+
+### Changed
+- Refresh the Connect IQ listing with HRV, Zone 2 and TRUE LABS sign-up links.
+- Remove unused labels and write-only state from the data field. Readings and
+  alerts stay the same as in 1.2.5.
+
 ## [1.2.5] - 2026-12-23
 
 ### Fixed
