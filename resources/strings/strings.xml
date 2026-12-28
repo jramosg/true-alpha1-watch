@@ -120,6 +120,7 @@
         <string id="SetWarmupBaseHr">Lab HR (bpm)</string>
         <string id="SetWarmupBaseSd">Lab SD (0 = 0.08)</string>
         <string id="SetHrVt1Cap">HRVT1 ceiling (bpm)</string>
+        <string id="SetArtMaxPct">Live alpha1 max artifacts (%)</string>
 
         <!-- Setting prompts -->
         <string id="PromptAntSelect">Applies when Sensor is Auto or ANT+ only.</string>
@@ -130,5 +131,6 @@
         <string id="PromptWarmupBaseA1">Applies only when Warm-up readiness check is set to Lab baseline.</string>
         <string id="PromptWarmupBaseHr">Applies only when Warm-up readiness check is set to Lab baseline.</string>
         <string id="PromptWarmupBaseSd">Applies only when Warm-up readiness check is set to Lab baseline (0 uses 0.08).</string>
+        <string id="PromptArtMaxPct">Default 3. Raise it to show alpha1 more often. The number is less reliable.</string>
     </strings>
 </resources>
