@@ -71,9 +71,11 @@ haptic vibration alerts (*Off / Below VT1 / Below VT1 and VT2*) fire only after
 When alpha1 is not valid the field shows `--` and the reason (`Searching`,
 `No RR data`, `Warm-up`, `Gap`, `No signal`, `Artifacts`, `Low HR`, `Flat RR`);
 a number appears only when the quality gate passes: a full 120 s corrected
-window, at least 100 beats, under 3 % corrected beats, and no consecutive
-artifact burst longer than 9 beats. After 3 s without beats the field hides the
-value; a gap of up to 6 s keeps the window (nothing is interpolated across it),
+window, at least 100 beats, corrected beats under the live artifact limit,
+and no consecutive artifact burst longer than 9 beats. The live artifact
+limit defaults to 3 % and the setting can raise it. After 3 s without beats
+the field hides the value; a gap of up to 6 s keeps the window (nothing is
+interpolated across it),
 and a signal gap longer than 6 s, of unknown length or with lost beats
 restarts the window (drops of up to five beats are reconstructed as `MISSED`,
 see [docs/METHODS.md](docs/METHODS.md)). The gate is not infallible.

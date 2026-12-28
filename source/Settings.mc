@@ -73,6 +73,8 @@ class SettingsData {
     public var warmupBaseHr as Number = 0;
     public var warmupBaseSd as Float = 0.0f;
     public var hrVt1Cap as Number = 0;
+    // Live alpha1 artifact gate, percent of corrected beats. Default 3.
+    public var artMaxPct as Number = 3;
 
     public function initialize() {
     }
@@ -173,6 +175,7 @@ module Settings {
         s.warmupBaseHr = clampInt(number("warmupBaseHr", 0), 0, 210);
         s.warmupBaseSd = clamp(decimal("warmupBaseSd", 0.0f), 0.0f, 0.30f);
         s.hrVt1Cap = clampInt(number("hrVt1Cap", 0), 0, 210);
+        s.artMaxPct = clampInt(number("artMaxPct", 3), 3, 15);
         return s;
     }
 
