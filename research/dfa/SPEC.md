@@ -60,7 +60,8 @@ implementada pero **desactivada** (`REPORT.md`, secciones 5.8 y 5.10: pasa la pr
 | `G_SOFT_MS` | `6000` | ms: un hueco de esta duración o menos se conserva como unión |
 | `JMAX` | `3` | uniones máximas en una ventana; con más, `reason = gaps` |
 | `VALID_NUM`, `VALID_DEN` | `5`, `6` | por escala deben quedar al menos `VALID_NUM/VALID_DEN` de las cajas de la rejilla, si no `reason = gaps` |
-| `JUNC` | `0x80` | bit 7 del byte de bandera por latido corregido: «este latido sigue a un hueco»; `0x7F` extrae el código de la marca |
+| `PAIR_BIT` | `0x40` | solo en el anillo del reloj, para correcciones `ECTOPIC` de dos intervalos. No se escribe en FIT. |
+| `JUNC` | `0x80` | bit 7 del byte de bandera por latido corregido: «este latido sigue a un hueco»; `0x3F` extrae el código de la marca |
 | `M_LOW` | `600.0f` | ms: el suelo empieza a abrirse cuando la mediana `m` supera este valor (FC < 100 lpm) |
 | `M_SPAN` | `300.0f` | ms: el suelo está del todo abierto cuando `m >= M_LOW + M_SPAN` (FC <= 67 lpm) |
 | `TAU_OPEN` | `0.10f` (`0x3dcccccd`) | incremento máximo del suelo (`TAU_MIN + TAU_OPEN = 0.25`) |
@@ -242,6 +243,17 @@ latidos normales. Se evalúa **antes** del test normal, con la misma `m`, `mlo` 
   una sola vez por llamada a `classify()` y reutilizar para `t`, `tm` y `td`; el resultado es idéntico bit a bit).
 - Las series limpias en las que la regla no se dispara producen una salida idéntica bit a bit a la versión sin regla.
 
+**Ensayo de pausa incompleta, desactivado.** En las referencias Python,
+`INCOMPLETE_PAUSE` permite probar un par corto-largo con la misma media y
+el mismo límite para el primer intervalo. Exige `tm == TAU_MATCH_MIN`,
+`r1 > (1 + td/2) * m` y `r1 - r0 > 2 * td * m`. En 512 series reales
+añadió 106 marcas con FC ≥ 100 y menos del 1,5 % de artefactos, más
+22 con FC < 100 y menos del 3 %. Sin ECG no podemos confirmar su causa. También cambió el vector
+19 y elevó las falsas alarmas de 2,35 a 2,40 por mil en 1200 ventanas
+sintéticas limpias. Con un 2 % de intervalos alterados, la sensibilidad
+subió del 55,4 % al 64,5 %. El reloj
+mantiene la regla simétrica.
+
 ### 4.4.2 Apertura del suelo a FC baja (implementada, **desactivada**: `LOWHR_ENABLED = false`)
 
 Con `LOWHR_ENABLED = true` el suelo de la tolerancia normal pasa de `TAU_MIN` a
@@ -339,7 +351,7 @@ dentro de la ventana), con `fl = ringFlag[idx]`:
 
 ```
 if ((fl & JUNC) != 0 and j > 0) { if (jn < JMAX) { junc[jn] = j; jn += 1; } else { jover = true; } }
-if ((fl & 0x7F) != OK) { nf += 1; run += 1; best = max(best, run); } else { run = 0; }   // la marca JUNC no cuenta como artefacto
+if ((fl & 0x3F) != OK) { nf += 1; run += 1; best = max(best, run); } else { run = 0; }   // la marca JUNC no cuenta como artefacto
 ```
 
 `junc[]` queda en orden creciente. Una marca en `j = 0` no separa nada y se ignora. El % de artefactos solo cuenta latidos
@@ -387,7 +399,7 @@ existente, `junc[3]`, `jn`, `jover`, `juncPending`).
 
 **Qué debe portar el motor** (lista mínima): (1) `markGap(gapMs)` y la medida del hueco en `Alpha1Field` y los receptores (hoy
 `gap()` actúa a los 3 s; con 4.6.1, `markGap(gapMs)` al volver el latido o `markGap(-1)` a los `G_SOFT_MS`; entre los 3 s y la
-vuelta, el campo solo oculta el valor); (2) `juncPending` y el bit 7 en `appendOut`, y la máscara `0x7F` donde se lea `ringFlag`;
+vuelta, el campo solo oculta el valor); (2) `juncPending` y el bit 7 en `appendOut`, y la máscara `0x3F` donde se lea `ringFlag`;
 (3) en P0, la lista `junc[]`, `jn`, `jover` y `transitional = true` si `jn > 0 or jover or juncPending`; (4) la regla 4b, la omisión
 de cajas y la regla de cajas válidas en E4 y el valor `gaps` en las razones; (5) un hueco corto **no** llama a `showNothing()`, ni
 pone `_afterGap`, ni aborta la evaluación en curso, y pone `transitional = true` en el último resultado publicado; (6) el
