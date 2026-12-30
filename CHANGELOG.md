@@ -5,7 +5,13 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
-- Show RR pairs when paired corrections dominate a window with no recorded gaps. The default artifact limit stays at 3%.
+## [1.3.1] - 2026-12-30
+
+### Fixed
+
+- Show "RR pairs" when frequent short and long beat interval pairs hide live
+  DFA α1 in a window without recording gaps. The live artifact limit still
+  defaults to 3% (#41).
 
 ## [1.3.0] - 2026-12-28
 
