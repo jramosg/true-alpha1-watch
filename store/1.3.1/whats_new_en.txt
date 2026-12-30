@@ -1,0 +1,3 @@
+Version 1.3.1
+
+• "RR pairs" tells you when frequent short and long beat interval pairs hide live DFA α1 in a window without gaps. The live artifact limit still defaults to 3%.
