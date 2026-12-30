@@ -501,6 +501,28 @@ def t_pair_rule_long_short():
         F.PAIR_LS_ENABLED = old
 
 
+def t_pair_rule_incomplete_pause():
+    rr = [610.0 + ((i % 3) - 1) * 2 for i in range(60)]
+    rr[25:27] = [533, 649]
+    rr[40:42] = [558, 641]  # swing below 16%
+    old = F.INCOMPLETE_PAUSE
+    try:
+        for enabled in (False, True):
+            F.INCOMPLETE_PAUSE = enabled
+            flags = _f32_run(rr, True, False).raw_flags
+            params = D.Params(INCOMPLETE_PAUSE=enabled)
+            _, _, ref = D.correct_series(rr, params)
+            expected = np.zeros(len(rr), int)
+            if enabled:
+                expected[25:27] = D.F_ECTOPIC
+            check(
+                np.array_equal(flags, expected) and np.array_equal(ref, expected),
+                f"incomplete pause study f32/f64, enabled={enabled}",
+            )
+    finally:
+        F.INCOMPLETE_PAUSE = old
+
+
 def t_late_pairs_alpha():
     """The real-run failure: with a very regular RR (SD ~1 % of RR) two late
     pairs of 10-12 % inside the window pull alpha1 far below the clean
@@ -930,6 +952,7 @@ def main():
     t_new_rules_clean_identity()
     t_pair_rule()
     t_pair_rule_long_short()
+    t_pair_rule_incomplete_pause()
     t_late_pairs_alpha()
     t_lowhr_rule()
     t_soft_gap()
