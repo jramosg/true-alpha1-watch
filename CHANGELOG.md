@@ -5,6 +5,8 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+- Show RR pairs when paired corrections dominate a window with no recorded gaps. The default artifact limit stays at 3%.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

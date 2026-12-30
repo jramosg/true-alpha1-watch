@@ -68,8 +68,13 @@ vector trend arrow (`↑` / `→` / `↓`) over recent valid evaluations. Option
 haptic vibration alerts (*Off / Below VT1 / Below VT1 and VT2*) fire only after
 3 consecutive non-transitional evaluations below threshold, with hysteresis.
 
+`RR pairs` means paired corrections account for more than half of the
+flagged beats, with at least four such beats and no recorded gap in the
+window. Look for short then long intervals or the reverse in the Lab.
+The timing alone cannot tell you what caused them.
+
 When alpha1 is not valid the field shows `--` and the reason (`Searching`,
-`No RR data`, `Warm-up`, `Gap`, `No signal`, `Artifacts`, `Low HR`, `Flat RR`);
+`No RR data`, `Warm-up`, `Gap`, `No signal`, `Artifacts`, `RR pairs`, `Low HR`, `Flat RR`);
 a number appears only when the quality gate passes: a full 120 s corrected
 window, at least 100 beats, corrected beats under the live artifact limit,
 and no consecutive artifact burst longer than 9 beats. The live artifact
