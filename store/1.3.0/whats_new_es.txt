@@ -1,0 +1,3 @@
+Versión 1.3.0
+
+• Máx. artefactos de alpha1 en vivo (%) queda en 3 por defecto. Súbelo en Umbrales y alertas. Un ajuste más alto puede mostrar estimaciones con más ruido. Preparación en calentamiento no cambia.
