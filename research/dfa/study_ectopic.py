@@ -63,7 +63,9 @@ def trial(args):
     sc = G.scenario(rng, scn)
     rr = G.make_rr(rng, 182, sc["hr"], sc["alpha"], sc["sd_frac"],
                    sc["kind"], sc["rsa"], sc["resp"])
-    if rate:
+    if rate and mix == "partial":
+        raw, truth = incomplete_pairs(rng, rr, rate, prem)
+    elif rate:
         raw, truth, _ = G.inject(rng, rr, rate, MIXES[mix], prem,
                                  sc["burst"])
     else:
@@ -309,6 +311,40 @@ def hr_changes(out, pk_on):
     out("")
 
 
+def incomplete_pairs(rng, rr, rate, prem):
+    raw = rr.copy()
+    truth = np.zeros(len(rr), int)
+    n_ev = max(1, int(round(len(rr) * rate / 100.0 / 2.0)))
+    pos = sorted(rng.choice(np.arange(15, len(rr) - 10), size=n_ev,
+                            replace=False))
+    used = set()
+    for idx in pos:
+        if any(abs(idx - u) < 5 for u in used):
+            continue
+        used.add(idx)
+        prem_v = rng.uniform(prem[0], prem[1])
+        comp_v = rng.uniform(0.55, 0.85) * prem_v
+        raw[idx] = rr[idx] * (1.0 - prem_v)
+        raw[idx + 1] = rr[idx + 1] * (1.0 + comp_v)
+        truth[idx] = 1
+        truth[idx + 1] = 1
+    return raw, truth
+
+
+def incomplete_pause_checks(out, pk_on, n=HELD_N):
+    out("### Incomplete pause study, held scenarios, seeds 1700000+")
+    rows = []
+    for rate in (0, 2, 3):
+        for enabled in (False, True):
+            pk = dict(pk_on, INCOMPLETE_PAUSE=enabled)
+            rs = run("held", "partial", rate, (0.09, 0.15), pk,
+                     n if rate else 3 * n, 1700000)
+            rows.append(line(f"{rate}% partial={enabled}", summarize(rs)))
+    for ln in fmt_table(HDR, rows):
+        out(ln)
+    out("")
+
+
 def main():
     out = Out("ectopic")
     out("# Mild-ectopic (pair rule) study")
@@ -327,6 +363,7 @@ def main():
     out("")
     if ok2:
         final_checks(out, FROZEN_ECT)
+        incomplete_pause_checks(out, FROZEN_ECT)
         hr_changes(out, FROZEN_ECT)
     out.save()
 

@@ -2010,6 +2010,7 @@ function t_live_art_max_pct(logger as Test.Logger) as Boolean {
     feedTicks(e, ticks, 0, ticks.size());
     runEvaluation(e);
     t.num("default gate: reason", e.getReason(), Alpha1Reason.ARTIFACTS);
+    t.num("pair warning", e.isEctopicGated() ? 1 : 0, 1);
     t.num("default gate: not valid", e.isValid() ? 1 : 0, 0);
     t.checks += 1;
     var art = e.getArtifactPct();
@@ -2017,9 +2018,14 @@ function t_live_art_max_pct(logger as Test.Logger) as Boolean {
         t.bad("vector 20 artifact % " + art + " is not in [3, 5)");
     }
 
+    e.markGap(1000);
+    t.num("gap clears pair warning", e.isEctopicGated() ? 1 : 0, 0);
+    e.reset();
+    feedTicks(e, ticks, 0, ticks.size());
     e.setArtMaxPct(5.0f);
     runEvaluation(e);
     t.num("raised gate: reason", e.getReason(), Alpha1Reason.OK);
+    t.num("pair warning cleared", e.isEctopicGated() ? 1 : 0, 0);
     t.num("raised gate: valid", e.isValid() ? 1 : 0, 1);
 
     e.reset();

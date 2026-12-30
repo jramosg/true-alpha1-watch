@@ -15,6 +15,7 @@ class FieldState {
     public var sWarmup as String = "";
     public var sSignal as String = "";
     public var sArtifactsHigh as String = "";
+    public var sEctopic as String = "";
     public var sGap as String = "";
     public var sLowHr as String = "";
     public var sFlat as String = "";
