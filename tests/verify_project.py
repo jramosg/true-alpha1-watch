@@ -671,12 +671,11 @@ def check_engine():
             fail(f"{name} touches the test-only low-HR switch")
     if len(re.findall(r"\b_lowHr\s*=(?!=)", src)) != 1:
         fail("Alpha1Engine._lowHr must be written only by its initialiser and by setLowHrForTest")
-    # The junction mark (JUNC) lives in bit 7 of the flag byte: every read of
-    # the verdict masks it (P0 and the test accessor), only appendOut writes it.
-    if "& 0x7F" not in (function_body(src, "correctedFlagBack") or ""):
-        fail("Alpha1Engine.correctedFlagBack must mask the JUNC bit (& 0x7F)")
-    if "(fl & 0x7F) != BeatFlag.OK" not in (function_body(src, "startEvaluation") or ""):
-        fail("Alpha1Engine.startEvaluation must mask the JUNC bit when it counts the corrected beats")
+    # Bits 7 and 6 hold JUNC and PAIR_BIT only in the corrected ring.
+    if "& 0x3F" not in (function_body(src, "correctedFlagBack") or ""):
+        fail("Alpha1Engine.correctedFlagBack must mask both ring bits (& 0x3F)")
+    if "(fl & 0x3F) != BeatFlag.OK" not in (function_body(src, "startEvaluation") or ""):
+        fail("Alpha1Engine.startEvaluation must mask both ring bits when it counts the corrected beats")
     if len(re.findall(r"\b_flags\[[^\]]*\]\s*=(?!=)", src)) != 1 or "flag | JUNC" not in (function_body(src, "appendOut") or ""):
         fail("only Alpha1Engine.appendOut may write the flag byte, and it sets JUNC from _juncPending")
     # The soft gap: no hard-reset side effects in the short branch.

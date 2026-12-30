@@ -287,6 +287,8 @@ class Alpha1Field extends WatchUi.DataField {
         s.sSignal = Application.loadResource(Rez.Strings.StatusSignal) as String;
         s.sArtifactsHigh = Application.loadResource(Rez.Strings.StatusArtifacts)
             as String;
+        s.sEctopic = Application.loadResource(Rez.Strings.StatusEctopic)
+            as String;
         s.sGap = Application.loadResource(Rez.Strings.StatusGap) as String;
         s.sLowHr = Application.loadResource(Rez.Strings.StatusLowHr) as String;
         s.sFlat = Application.loadResource(Rez.Strings.StatusFlat) as String;
@@ -902,7 +904,10 @@ class Alpha1Field extends WatchUi.DataField {
         if (reason == Alpha1Reason.FEW_BEATS) {
             return st.sLowHr;
         }
-        if (reason == Alpha1Reason.ARTIFACTS || reason == Alpha1Reason.BURST) {
+        if (reason == Alpha1Reason.ARTIFACTS) {
+            return _engine.isEctopicGated() ? st.sEctopic : st.sArtifactsHigh;
+        }
+        if (reason == Alpha1Reason.BURST) {
             return st.sArtifactsHigh;
         }
         if (reason == Alpha1Reason.GAPS) {
