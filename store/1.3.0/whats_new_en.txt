@@ -1,0 +1,3 @@
+Version 1.3.0
+
+• Live alpha1 max artifacts (%) defaults to 3. Raise it under Thresholds and Alerts. A higher setting can show noisier estimates. Warm-up Readiness is unchanged.

@@ -5,8 +5,12 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+- Show RR pairs when paired corrections dominate a window with no recorded gaps. The default artifact limit stays at 3%.
+
+## [1.3.0] - 2026-12-28
+
 ### Added
-- Add a setting for the live alpha1 artifact gate. Default stays 3 %. Raising it shows alpha1 more often and the number is less reliable.
+- Add the Connect IQ setting Live alpha1 max artifacts (%) under Thresholds and Alerts. The default stays 3, and the range is 3 to 15. Raising it shows alpha1 more often, and the estimate can be noisier. Warm-up Readiness is unchanged.
 
 ## [1.2.6] - 2026-12-28
 
