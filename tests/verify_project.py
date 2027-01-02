@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static verification of the TrueAlpha1 project (stdlib only).
 
-Checks the manifest, resources, EN/ES strings, settings, FIT fields, the Monkey
+Checks the manifest, resources, EN/ES/FR strings, settings, FIT fields, the Monkey
 C sources (forbidden APIs, bounded buffers, debug-only replay, the pieces of
 the TrueHRV receivers that must survive), the DFA engine against
 research/dfa/SPEC.md (constants, reason and verdict codes, scale formulas, no
@@ -125,7 +125,7 @@ def check_manifest():
     if perms != ["Ant", "BluetoothLowEnergy", "FitContributor"]:
         fail(f"manifest.xml: permissions {perms}")
     langs = sorted(el.text for el in app.iter(f"{IQ}language"))
-    if langs != ["eng", "spa"]:
+    if langs != ["eng", "fre", "spa"]:
         fail(f"manifest.xml: languages {langs}")
     products = [p.attrib["id"] for p in app.iter(f"{IQ}product")]
     if len(products) != len(set(products)):
@@ -171,13 +171,14 @@ def check_resources():
         "resources/settings/settings.xml",
         "resources/strings/strings.xml",
         "resources-spa/strings/strings.xml",
+        "resources-fre/strings/strings.xml",
         "resources-debug/settings/properties.xml",
     ):
         try:
             parsed[rel] = ET.parse(os.path.join(ROOT, rel)).getroot()
         except (OSError, ET.ParseError) as exc:
             fail(f"{rel}: {exc}")
-    if len(parsed) < 7:
+    if len(parsed) < 8:
         return {}, {}
 
     en = {
@@ -188,27 +189,44 @@ def check_resources():
         e.attrib["id"]: e.text or ""
         for e in parsed["resources-spa/strings/strings.xml"].iter("string")
     }
-    if set(en) != set(es):
+    fr = {
+        e.attrib["id"]: e.text or ""
+        for e in parsed["resources-fre/strings/strings.xml"].iter("string")
+    }
+    if set(en) != set(es) or set(en) != set(fr):
         fail(
-            f"strings EN/ES differ: only EN {sorted(set(en) - set(es))}, only ES {sorted(set(es) - set(en))}"
+            "strings EN/ES/FR differ: "
+            f"only EN {sorted(set(en) - set(es) - set(fr))}, "
+            f"only ES {sorted(set(es) - set(en) - set(fr))}, "
+            f"only FR {sorted(set(fr) - set(en) - set(es))}, "
+            f"EN+ES missing from FR {sorted((set(en) & set(es)) - set(fr))}, "
+            f"EN+FR missing from ES {sorted((set(en) & set(fr)) - set(es))}, "
+            f"ES+FR missing from EN {sorted((set(es) & set(fr)) - set(en))}"
         )
     else:
-        ok(f"EN/ES strings: {len(en)} keys each")
+        ok(f"EN/ES/FR strings: {len(en)} keys each")
     for k, v in en.items():
-        if re.findall(r"\$\d+\$", v) != re.findall(r"\$\d+\$", es.get(k, "")):
+        want = re.findall(r"\$\d+\$", v)
+        if want != re.findall(r"\$\d+\$", es.get(k, "")) or want != re.findall(
+            r"\$\d+\$", fr.get(k, "")
+        ):
             fail(f"placeholder mismatch in string {k}")
-        if not v.strip() or not es.get(k, "").strip():
+        if not v.strip() or not es.get(k, "").strip() or not fr.get(k, "").strip():
             fail(f"empty string {k}")
         if "?" in es.get(k, "") and "¿" not in es[k]:
             fail(f"Spanish string {k} lacks the opening ¿")
         if re.search(r"\balfa1\b", es.get(k, ""), re.IGNORECASE):
             fail(f"Spanish string {k} uses 'alfa1' instead of 'alpha1': {es[k]!r}")
-    for lang, tbl in (("EN", en), ("ES", es)):
+        if re.search(r"\balfa1\b", fr.get(k, ""), re.IGNORECASE):
+            fail(f"French string {k} uses 'alfa1' instead of 'alpha1': {fr[k]!r}")
+    for lang, tbl in (("EN", en), ("ES", es), ("FR", fr)):
         rdy = tbl.get("LabelReadiness", "")
         if len(rdy) > 4:
             fail(f"{lang} LabelReadiness {rdy!r} exceeds 4 characters")
     if es.get("LabelReadiness") == "RDY":
         fail("Spanish LabelReadiness is still untranslated 'RDY'")
+    if fr.get("LabelReadiness") == "RDY":
+        fail("French LabelReadiness is still untranslated 'RDY'")
 
     props = {
         e.attrib["id"]
@@ -228,8 +246,8 @@ def check_resources():
         "resources/fitcontributions/fitcontributions.xml",
     ):
         for ref in re.findall(r"@Strings\.(\w+)", read(rel)):
-            if ref not in en or ref not in es:
-                fail(f"{rel} references undefined @Strings.{ref} in EN/ES")
+            if ref not in en or ref not in es or ref not in fr:
+                fail(f"{rel} references undefined @Strings.{ref} in EN/ES/FR")
     groups = list(settings_root.iter("group"))
     if not groups:
         fail("settings.xml must organize settings into <group> sections")
@@ -241,9 +259,14 @@ def check_resources():
             val = g.attrib.get(attr)
             if val is not None:
                 m = re.fullmatch(r"@Strings\.(\w+)", val)
-                if not m or m.group(1) not in en or m.group(1) not in es:
+                if (
+                    not m
+                    or m.group(1) not in en
+                    or m.group(1) not in es
+                    or m.group(1) not in fr
+                ):
                     fail(
-                        f"settings.xml group {gid!r} {attr}={val!r} does not resolve in EN and ES"
+                        f"settings.xml group {gid!r} {attr}={val!r} does not resolve in EN, ES, and FR"
                     )
         if "title" not in g.attrib:
             fail(f"settings.xml group {gid!r} is missing a title attribute")
@@ -253,9 +276,14 @@ def check_resources():
             val = s.attrib.get(attr)
             if val is not None:
                 m = re.fullmatch(r"@Strings\.(\w+)", val)
-                if not m or m.group(1) not in en or m.group(1) not in es:
+                if (
+                    not m
+                    or m.group(1) not in en
+                    or m.group(1) not in es
+                    or m.group(1) not in fr
+                ):
                     fail(
-                        f"settings.xml setting {pkey!r} {attr}={val!r} does not resolve in EN and ES"
+                        f"settings.xml setting {pkey!r} {attr}={val!r} does not resolve in EN, ES, and FR"
                     )
         if pkey == "@Properties.hrVt1Cap":
             cfg = s.find("settingConfig")
@@ -308,8 +336,8 @@ def check_resources():
         if key not in props and key not in debug_props:
             fail(f"code reads undefined property {key}")
     for ref in set(re.findall(r"Rez\.Strings\.(\w+)", src)):
-        if ref not in en:
-            fail(f"code references undefined Rez.Strings.{ref}")
+        if ref not in en or ref not in es or ref not in fr:
+            fail(f"code references undefined Rez.Strings.{ref} in EN/ES/FR")
     ok("properties and Rez.Strings used by the code all exist")
     return en, parsed
 

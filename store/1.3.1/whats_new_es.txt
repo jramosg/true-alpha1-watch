@@ -1,0 +1,3 @@
+Versión 1.3.1
+
+• "Pares RR" indica que los pares frecuentes de intervalos cortos y largos ocultan el DFA α1 en vivo en un tramo sin cortes. El límite de artefactos sigue en el 3% por defecto.

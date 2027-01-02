@@ -7,7 +7,9 @@ the single-field files of that version folder so they cannot drift apart.
   python3 scripts/make_portal_paste.py 1.1.0      one version
 
 Each store/<version>/ folder holds description_en.txt, description_es.txt,
-whats_new_en.txt and whats_new_es.txt. Images are shared and stay in store/.
+whats_new_en.txt and whats_new_es.txt. French is optional: when the folder
+also has description_fr.txt or whats_new_fr.txt, those fields are added.
+Images are shared and stay in store/.
 """
 
 import re
@@ -18,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
 NAME_EN = "TrueAlpha1: Live DFA α1, HRV & Zone 2"
 NAME_ES = "TrueAlpha1: DFA α1, VFC y Zona 2"
+NAME_FR = "TrueAlpha1 : DFA α1, VFC et Zone 2"
 LEGACY_NAME_EN = "TrueAlpha1 — Live DFA α1 & Thresholds"
 LEGACY_NAME_ES = "TrueAlpha1 — DFA α1 y Umbrales en Vivo"
 LEGACY_BEFORE = (1, 2, 5)
@@ -65,14 +68,26 @@ def build(version):
         sections.append(("APP NAME (English)", name_en))
     if previous_names is None or name_es != previous_names[1]:
         sections.append(("APP NAME (Spanish)", name_es))
-    for locale, filename in (
+    has_fr_description = (folder / "description_fr.txt").is_file()
+    has_fr_whats_new = (folder / "whats_new_fr.txt").is_file()
+    if has_fr_description or has_fr_whats_new:
+        previous_has_fr = previous_folder is not None and (
+            (previous_folder / "description_fr.txt").is_file()
+            or (previous_folder / "whats_new_fr.txt").is_file()
+        )
+        if not previous_has_fr:
+            sections.append(("APP NAME (French)", NAME_FR))
+    description_locales = [
         ("English", "description_en.txt"),
         ("Spanish", "description_es.txt"),
-    ):
+    ]
+    if has_fr_description:
+        description_locales.append(("French", "description_fr.txt"))
+    for locale, filename in description_locales:
         description = read(filename)
         previous_description = (
             (previous_folder / filename).read_text(encoding="utf-8")
-            if previous_folder
+            if previous_folder and (previous_folder / filename).is_file()
             else None
         )
         if (
@@ -86,6 +101,8 @@ def build(version):
             ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
         ]
     )
+    if has_fr_whats_new:
+        sections.append(("WHAT'S NEW (French)", read("whats_new_fr.txt")))
     header = (
         f"TrueAlpha1 {version}: texts for the Connect IQ portal.\n"
         "Copy what is between two ##### lines, without the ##### lines.\n"
