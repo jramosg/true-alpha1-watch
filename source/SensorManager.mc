@@ -6,6 +6,7 @@ module StrapStatus {
     const SEARCHING = 1;
     const CONNECTED = 2;
     const NO_RR = 3;  // the strap connects but sends no RR intervals
+    const CONTACT_LOST = 4;  // BLE strap reports lost skin contact
 }
 
 // Runs the ANT+ and BLE receivers side by side, locks onto whichever delivers
@@ -45,6 +46,7 @@ class SensorManager {
     // permanently so the athlete can recover to an RR-capable strap mid-run.
     private var _bleNoRrCooldownS as Number = 0;
     private var _bleNoRrCount as Number = 0;
+    private var _bleGapOpen as Boolean = false;
     private var _savedBleThisRun as Boolean = false;
     private var _battery as Number = -1;
 
@@ -72,6 +74,7 @@ class SensorManager {
         _gotBeat = false;
         _bleNoRrCooldownS = 0;
         _bleNoRrCount = 0;
+        _bleGapOpen = false;
         _savedBleThisRun = false;
         _status = StrapStatus.SEARCHING;
         _running = true;
@@ -149,6 +152,7 @@ class SensorManager {
 
     public function stop() as Void {
         _running = false;
+        _bleGapOpen = false;
         _status = StrapStatus.IDLE;
         var a = _ant;
         if (a != null) {
@@ -257,9 +261,27 @@ class SensorManager {
     public function onBleDisconnected() as Void {
         if (_running && _locked != 1) {
             _status = StrapStatus.SEARCHING;
-            if (_locked == 2) {
+            if (_locked == 2 && !_bleGapOpen) {
                 // A reconnection: the hole is not measured (SPEC 1, 4.6.1).
                 _queue.pushGap(System.getTimer(), false);
+            }
+            _bleGapOpen = false;
+        }
+    }
+
+    public function onBleContactChanged(contactLost as Boolean) as Void {
+        if (!_running) {
+            return;
+        }
+        if (_locked == 0 || _locked == 2) {
+            if (contactLost) {
+                if (_locked == 2 && !_bleGapOpen) {
+                    _bleGapOpen = true;
+                    _queue.pushGap(System.getTimer(), false);
+                }
+                _status = StrapStatus.CONTACT_LOST;
+            } else if (_status == StrapStatus.CONTACT_LOST) {
+                _status = StrapStatus.CONNECTED;
             }
         }
     }
@@ -297,9 +319,10 @@ class SensorManager {
             return;
         }
         if (_locked == 0 || _locked == 2) {
-            if (_locked == 2) {
+            if (_locked == 2 && !_bleGapOpen) {
                 _queue.pushGap(System.getTimer(), false);
             }
+            _bleGapOpen = false;
             _bleNoRrCount += 1;
             var cd = BLE_NO_RR_COOLDOWN_S;
             if (_bleNoRrCount == 2) {
@@ -341,6 +364,7 @@ class SensorManager {
             return false;
         }
         if (source == 2) {
+            _bleGapOpen = false;
             _status = StrapStatus.CONNECTED;
             _bleNoRrCount = 0;
             _bleNoRrCooldownS = 0;

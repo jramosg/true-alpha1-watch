@@ -143,3 +143,169 @@ function t_ble_name_matches(logger as Test.Logger) as Boolean {
         "empty preferred");
     return true;
 }
+
+(:test)
+function t_ble_contact_loss_transitions(logger as Test.Logger) as Boolean {
+    var q = new RrQueue();
+    var cfg = new SettingsData();
+    cfg.sensorMode = SensorMode.BLE;
+    var mgr = new SensorManager(q, cfg);
+    mgr.startWithoutRadios();
+    var ble = new BleHrmReceiver(mgr);
+
+    // Valid packet with contact OK (0x06) + RR present (0x10), HR=140, RR=640 ticks (625 ms).
+    var goodPkt = [0x16, 140, 0x80, 0x02]b;
+    ble.parseHeartRateMeasurement(goodPkt);
+    Test.assertEqual(StrapStatus.CONNECTED, mgr.getStatus());
+    Test.assertEqual(140, mgr.getHr());
+    Test.assertEqual(1, q.size());
+    q.pop();
+
+    // Contact-loss packet (0x04) + RR present (0x10), noisy HR=210, noisy RR=300 ticks.
+    // Must suppress HR, suppress RR, push one unmeasured gap, and keep cooldown at 0.
+    var lostWithRr = [0x14, 210, 0x2C, 0x01]b;
+    ble.parseHeartRateMeasurement(lostWithRr);
+    Test.assertEqual(StrapStatus.CONTACT_LOST, mgr.getStatus());
+    Test.assertEqual(140, mgr.getHr());
+    Test.assertEqual(0, mgr.getBleNoRrCooldown());
+    Test.assertEqual(1, q.size());
+    Test.assertEqual(-1, q.peekT());
+
+    // Repeated contact-loss packets (including 20 without RR) must not increment
+    // _noRrPackets or push duplicate gaps.
+    var lostNoRr = [0x04, 0]b;
+    for (var i = 0; i < 20; i += 1) {
+        ble.parseHeartRateMeasurement(lostNoRr);
+    }
+    Test.assertEqual(StrapStatus.CONTACT_LOST, mgr.getStatus());
+    Test.assertEqual(0, mgr.getBleNoRrCooldown());
+    Test.assertEqual(1, q.size());
+
+    // Restored contact clears CONTACT_LOST and resumes RR ingestion without rescan.
+    var resumePkt = [0x16, 142, 0x80, 0x02]b;
+    ble.parseHeartRateMeasurement(resumePkt);
+    Test.assertEqual(StrapStatus.CONNECTED, mgr.getStatus());
+    Test.assertEqual(142, mgr.getHr());
+    Test.assertEqual(2, q.size());
+    Test.assertEqual(-1, q.peekT());
+    q.pop();
+    Test.assertMessage(q.peekT() != -1, "beat queued after gap");
+    q.pop();
+
+    // Genuine non-RR strap with valid contact bits (0x06) still triggers NO_RR after 15 packets.
+    var noRrGoodContact = [0x06, 142]b;
+    for (var i = 0; i < 14; i += 1) {
+        ble.parseHeartRateMeasurement(noRrGoodContact);
+    }
+    Test.assertEqual(StrapStatus.CONNECTED, mgr.getStatus());
+    ble.parseHeartRateMeasurement(noRrGoodContact);
+    Test.assertEqual(StrapStatus.NO_RR, mgr.getStatus());
+    Test.assertEqual(15, mgr.getBleNoRrCooldown());
+    return true;
+}
+
+(:test)
+function t_ble_contact_loss_gap_dedup_on_disconnect(logger as Test.Logger) as Boolean {
+    var q = new RrQueue();
+    var cfg = new SettingsData();
+    cfg.sensorMode = SensorMode.BLE;
+    var mgr = new SensorManager(q, cfg);
+    mgr.startWithoutRadios();
+
+    // Before locking onto BLE, contact loss sets status without pushing a gap.
+    mgr.onBleContactChanged(true);
+    Test.assertEqual(StrapStatus.CONTACT_LOST, mgr.getStatus());
+    Test.assertEqual(0, q.size());
+    mgr.onBleContactChanged(false);
+    Test.assertEqual(StrapStatus.CONNECTED, mgr.getStatus());
+
+    // Lock BLE with a beat, then lose contact and disconnect: only one gap pushed.
+    mgr.onBleBeat(135, 650.0f);
+    q.pop();
+    mgr.onBleContactChanged(true);
+    Test.assertEqual(StrapStatus.CONTACT_LOST, mgr.getStatus());
+    Test.assertEqual(1, q.size());
+    Test.assertEqual(-1, q.peekT());
+    mgr.onBleDisconnected();
+    Test.assertEqual(StrapStatus.SEARCHING, mgr.getStatus());
+    Test.assertEqual(1, q.size());
+    q.pop();
+
+    // After disconnect cleared _bleGapOpen, a later beat + disconnect pushes a fresh gap.
+    mgr.onBleBeat(136, 645.0f);
+    q.pop();
+    mgr.onBleDisconnected();
+    Test.assertEqual(1, q.size());
+    Test.assertEqual(-1, q.peekT());
+    return true;
+}
+
+(:test)
+function t_ble_prefix_verification_bounded(logger as Test.Logger) as Boolean {
+    Test.assertEqual(20, BLE_VERIFY_S);
+    Test.assertMessage(bleShouldVerifyName(BLE_MATCH_PREFIX, 0), "prefix verified at 0s");
+    Test.assertMessage(
+        bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1),
+        "prefix verified just before window end");
+    Test.assertMessage(
+        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S),
+        "prefix verification window closed at BLE_VERIFY_S");
+    Test.assertMessage(
+        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S + 10),
+        "prefix verification window closed after BLE_VERIFY_S");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, 0), "exact never verifies");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, BLE_VERIFY_S), "exact after window");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, 0), "none never verifies");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, BLE_VERIFY_S), "none after window");
+    return true;
+}
+
+(:test)
+function t_ble_cooldown_tick_and_giveup_policy(logger as Test.Logger) as Boolean {
+    var remaining = BLE_COOLDOWN_S;
+    Test.assertEqual(20, remaining);
+    for (var i = 0; i < 19; i++) {
+        remaining = bleTickCooldown(remaining);
+        Test.assertMessage(remaining > 0, "cooldown still active");
+    }
+    Test.assertEqual(0, bleTickCooldown(remaining));
+    Test.assertEqual(0, bleTickCooldown(0));
+
+    // Proven strap is exempt from both skip and temporary cooldown.
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, false, false, true));
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, true, true, true));
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, true, true, false));
+    // Non-proven name-matched candidate with registered profile is skipped.
+    Test.assertEqual(BLE_GIVEUP_SKIP, bleGiveUpAction(false, true, true, true));
+    // Non-proven candidate without skip, without byName, or without profile enters cooldown.
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, false, false, true));
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, true, false, true));
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, true, true, false));
+    return true;
+}
+
+(:test)
+function t_ble_pair_failure_and_cooldown_fallback(logger as Test.Logger) as Boolean {
+    // First stale-pairing pairDevice() == null skips cooldown for immediate retry.
+    Test.assertMessage(!bleShouldCooldownOnPairFailure(false), "first failure defers cooldown");
+    // Second consecutive pairDevice() == null on the same candidate applies cooldown.
+    Test.assertMessage(bleShouldCooldownOnPairFailure(true), "second failure applies cooldown");
+
+    // Eligibility: HR-advertising or proven straps are eligible; skipped or non-HR non-proven are not.
+    Test.assertMessage(bleEligibleForCooldownFallback(true, false, false), "proven eligible");
+    Test.assertMessage(bleEligibleForCooldownFallback(false, true, false), "hr eligible");
+    Test.assertMessage(bleEligibleForCooldownFallback(true, true, false), "proven+hr eligible");
+    Test.assertMessage(!bleEligibleForCooldownFallback(false, false, false), "non-hr non-proven excluded");
+    Test.assertMessage(!bleEligibleForCooldownFallback(false, true, true), "skipped hr excluded");
+    Test.assertMessage(!bleEligibleForCooldownFallback(true, false, true), "skipped proven excluded");
+
+    // Grace-gated fallback: only when preferred, hrBest, and named are all absent and grace elapsed.
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, false, 0, 2), "before grace (0s)");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, false, 1, 2), "before grace (1s)");
+    Test.assertMessage(bleCanUseCooldownFallback(false, false, false, 2, 2), "at grace (2s)");
+    Test.assertMessage(bleCanUseCooldownFallback(false, false, false, 5, 2), "after grace (5s)");
+    Test.assertMessage(!bleCanUseCooldownFallback(true, false, false, 5, 2), "blocked by preferred");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, true, false, 5, 2), "blocked by hrBest");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, true, 5, 2), "blocked by named");
+    return true;
+}
