@@ -1,0 +1,32 @@
+Campo de datos DFA α1 y VFC (HRV) en vivo para correr y ciclismo (beta). Sigue tu Zona 2 y umbral aeróbico (VT1/VT2) en tiempo real con banda pectoral.
+
+¿QUÉ ES DFA α1?
+DFA α1 convierte tu variabilidad cardiaca (VFC/HRV) en una sola cifra de esfuerzo mientras entrenas. Valores altos (0,75 o más) suelen coincidir con esfuerzo aeróbico suave o Zona 2. Entre 0,50 y 0,75 con esfuerzo moderado, y bajo 0,50 con alta intensidad. Cada persona tiene sus propios umbrales, así que 0,75 y 0,50 son puntos de partida ajustables.
+
+PREPARACIÓN EN CALENTAMIENTO (Auto / Lab / Desactivado)
+• Analiza ventanas limpias de α1 entre los minutos 3 y 12, bloquea tras 6 lecturas válidas y muestra una alerta nativa de Garmin (ÓPTIMO, PREPARADO, TOPE, RECUPERAR o CAL) más puntuación FIT (5-96).
+• Líneas base separadas para correr y bici, o usa tu calibración del Lab web.
+• Protegido frente a sesiones partidas (6 h), pendientes fuertes corriendo (más del 6%), altitud aguda (se aclimata tras 12 sesiones) y altitud virtual en rodillo o cinta.
+
+PANEL DE BICI (Garmin Edge y perfiles de ciclismo)
+• Vista de 1 campo con 8 celdas (4×2) y gráfica de 10 min (escala hasta 1.85), y vista de 2 campos con 6 celdas (3×2).
+• Muestra α1 en vivo, potencia (1, 3, 5, 10 o 30 s, 3 s por defecto), pulso, potencia de vuelta, α1 de vuelta (descarta primeros 120 s), α1 móvil (1-10 min), artefactos % y cadencia (o batería % al conectar / 20% o menos).
+
+DATOS LIMPIOS Y HONESTOS
+• Smoothness Priors (λ = 500) en 10 fases ligeras; equivalencia con Kubios no verificada.
+• Filtro causal con puerta bajo 3% de artefactos. Si la señal falla o tiene ruido, α1 muestra "--" y el motivo (Calentando, Corte, Sin señal, Artefactos, FC baja, RR plano) manteniendo visible la potencia.
+• Marca con "~" los cambios bruscos de FC (inflan α1 unos 2 min). Avisa, no corrige.
+• Flecha de tendencia y alertas opcionales (vibración en reloj, tono en Edge) tras 3 lecturas estables. El aviso de bloqueo de Preparación sigue sonando con alertas de zona desactivadas.
+• Doble radio ANT+ y BLE con selección automática.
+• 12 campos FIT: α1, artefactos, transición, rr_ticks[6] y rr_flag[6], sesión (incluido warmup_readiness) y vueltas limpias. El RR crudo requiere Grabación = Cada segundo (Inteligente pierde latidos entre registros). Pausas y autopausa se marcan GAP.
+
+LAB WEB GRATUITO Y REGISTRO (TRUE LABS)
+• Regístrate gratis y sube tus FIT: https://truelabs.jonramos.dev/alpha1/es/
+• Obtén tu línea base personal (preparación, HRVT1/HRVT2, deriva, NP, vueltas) para pegarla en ajustes de Connect IQ.
+• App compañera de HRV/VFC matutina (TrueHRV): https://truelabs.jonramos.dev/es/app/
+• Más info de TrueHRV: https://truelabs.jonramos.dev/es/
+
+ESTADO BETA Y REQUISITOS
+• Hecho: bit a bit con nuestra referencia float32 en 28 vectores, un flujo de 10 min y el tramo 2 de una sesión real en Edge 540 (3×10' SST con Favero, 6.903 latidos); 64 pruebas en el simulador.
+• Pendiente: coexistencia ANT+ en nuestros FIT con BLE nativo del Edge (un probador reportó ANT+ con ID fijo estable junto a BLE nativo); comparación con ECG o Kubios. Uso experimental, no médico.
+• Requiere banda pectoral con intervalos RR (Polar H10/H9, Garmin HRM-Pro); la FC óptica de muñeca no sirve. Desempareja BLE en el reloj o usa ANT+. Calentamiento ~2 min. Ajustado para 100-195 lpm.

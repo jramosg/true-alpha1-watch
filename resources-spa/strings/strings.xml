@@ -15,6 +15,7 @@
         <string id="StatusWarmup">Calentando</string>
         <string id="StatusSignal">Sin señal</string>
         <string id="StatusArtifacts">Artefactos</string>
+        <string id="StatusEctopic">Pares RR</string>
         <string id="StatusGap">Corte</string>
         <string id="StatusLowHr">Pocos lat.</string>
         <string id="StatusFlat">Revisa banda</string>
@@ -120,6 +121,7 @@
         <string id="SetWarmupBaseHr">FC del Lab (lpm)</string>
         <string id="SetWarmupBaseSd">DE del Lab (0 = 0,08)</string>
         <string id="SetHrVt1Cap">Techo HRVT1 (lpm)</string>
+        <string id="SetArtMaxPct">Máx. artefactos de alpha1 en vivo (%)</string>
 
         <!-- Ayudas de ajustes -->
         <string id="PromptAntSelect">Se aplica cuando Sensor está en Auto o Solo ANT+.</string>
@@ -130,5 +132,6 @@
         <string id="PromptWarmupBaseA1">Se aplica solo cuando Preparación en calentamiento está en Base Lab.</string>
         <string id="PromptWarmupBaseHr">Se aplica solo cuando Preparación en calentamiento está en Base Lab.</string>
         <string id="PromptWarmupBaseSd">Se aplica solo cuando Preparación en calentamiento está en Base Lab (0 usa 0,08).</string>
+        <string id="PromptArtMaxPct">Por defecto 3. Súbelo para ver alpha1 más a menudo. El número es menos fiable.</string>
     </strings>
 </resources>

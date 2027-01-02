@@ -1928,3 +1928,78 @@ function t_workout_step_lap(logger as Test.Logger) as Boolean {
     field.dispose();
     return ok;
 }
+
+// Vector 20 (20_ectopic_mild_gated, Vectors.load is 0-based so index 19)
+// sits near 4 % artifacts. The default 3 % gate hides it. Raising the live
+// max to 5 % lets the same window through. reset() keeps the raised gate.
+// Burst and warmup still hide the value after the artifact limit is raised.
+(:test)
+function t_live_art_max_pct(logger as Test.Logger) as Boolean {
+    var t = new Tally();
+    var cfg = new SettingsData();
+    t.num("default artMaxPct", cfg.artMaxPct, 3);
+
+    var ticks = Vectors.load(19)["ticks"] as Array<Number>;
+    var e = new Alpha1Engine();
+    feedTicks(e, ticks, 0, ticks.size());
+    runEvaluation(e);
+    t.num("default gate: reason", e.getReason(), Alpha1Reason.ARTIFACTS);
+    t.num("pair warning", e.isEctopicGated() ? 1 : 0, 1);
+    t.num("default gate: not valid", e.isValid() ? 1 : 0, 0);
+    t.checks += 1;
+    var art = e.getArtifactPct();
+    if (!(art >= 3.0f && art < 5.0f)) {
+        t.bad("vector 20 artifact % " + art + " is not in [3, 5)");
+    }
+
+    e.markGap(1000);
+    t.num("gap clears pair warning", e.isEctopicGated() ? 1 : 0, 0);
+    e.reset();
+    feedTicks(e, ticks, 0, ticks.size());
+    e.setArtMaxPct(5.0f);
+    runEvaluation(e);
+    t.num("raised gate: reason", e.getReason(), Alpha1Reason.OK);
+    t.num("pair warning cleared", e.isEctopicGated() ? 1 : 0, 0);
+    t.num("raised gate: valid", e.isValid() ? 1 : 0, 1);
+
+    e.reset();
+    feedTicks(e, ticks, 0, ticks.size());
+    runEvaluation(e);
+    t.num("reset keeps raised gate: reason", e.getReason(),
+          Alpha1Reason.OK);
+    t.num("reset keeps raised gate: valid", e.isValid() ? 1 : 0, 1);
+
+    var w = new Alpha1Engine();
+    w.setArtMaxPct(15.0f);
+    var warm = Vectors.load(0)["ticks"] as Array<Number>;
+    feedTicks(w, warm, 0, warm.size());
+    runEvaluation(w);
+    t.num("warmup still gates", w.getReason(), Alpha1Reason.WARMUP);
+    t.num("warmup: not valid", w.isValid() ? 1 : 0, 0);
+
+    var b = new Alpha1Engine();
+    b.setArtMaxPct(15.0f);
+    for (var i = 0; i < 260; i += 1) {
+        b.addBeat(500.0f);
+        while (b.clsSize() > 0) {
+            b.clsPop();
+        }
+    }
+    // Three 2000 ms intervals reconstruct as 12 MISSED beats in a row.
+    for (var i = 0; i < 3; i += 1) {
+        b.addBeat(2000.0f);
+        while (b.clsSize() > 0) {
+            b.clsPop();
+        }
+    }
+    for (var i = 0; i < 20; i += 1) {
+        b.addBeat(500.0f);
+        while (b.clsSize() > 0) {
+            b.clsPop();
+        }
+    }
+    runEvaluation(b);
+    t.num("burst still gates", b.getReason(), Alpha1Reason.BURST);
+    t.num("burst: not valid", b.isValid() ? 1 : 0, 0);
+    return t.report("live_art_max_pct", logger);
+}

@@ -5,6 +5,26 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+## [1.3.1] - 2026-12-30
+
+### Fixed
+
+- Show "RR pairs" when frequent short and long beat interval pairs hide live
+  DFA α1 in a window without recording gaps. The live artifact limit still
+  defaults to 3% (#41).
+
+## [1.3.0] - 2026-12-28
+
+### Added
+- Add the Connect IQ setting Live alpha1 max artifacts (%) under Thresholds and Alerts. The default stays 3, and the range is 3 to 15. Raising it shows alpha1 more often, and the estimate can be noisier. Warm-up Readiness is unchanged.
+
+## [1.2.6] - 2026-12-28
+
+### Changed
+- Refresh the Connect IQ listing with HRV, Zone 2 and TRUE LABS sign-up links.
+- Remove unused labels and write-only state from the data field. Readings and
+  alerts stay the same as in 1.2.5.
+
 ## [1.2.5] - 2026-12-23
 
 ### Fixed

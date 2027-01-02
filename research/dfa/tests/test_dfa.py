@@ -422,6 +422,26 @@ def t_pair_rule_long_short():
         F.PAIR_LS_ENABLED = old
 
 
+def t_pair_rule_incomplete_pause():
+    rr = [610.0 + ((i % 3) - 1) * 2 for i in range(60)]
+    rr[25:27] = [533, 649]
+    rr[40:42] = [558, 641]  # swing below 16%
+    old = F.INCOMPLETE_PAUSE
+    try:
+        for enabled in (False, True):
+            F.INCOMPLETE_PAUSE = enabled
+            flags = _f32_run(rr, True, False).raw_flags
+            params = D.Params(INCOMPLETE_PAUSE=enabled)
+            _, _, ref = D.correct_series(rr, params)
+            expected = np.zeros(len(rr), int)
+            if enabled:
+                expected[25:27] = D.F_ECTOPIC
+            check(np.array_equal(flags, expected) and np.array_equal(ref, expected),
+                  f"incomplete pause study f32/f64, enabled={enabled}")
+    finally:
+        F.INCOMPLETE_PAUSE = old
+
+
 def t_late_pairs_alpha():
     """The real-run failure: with a very regular RR (SD ~1 % of RR) two late
     pairs of 10-12 % inside the window pull alpha1 far below the clean
@@ -700,8 +720,51 @@ def t_soft_gap():
           "no junction: skipped-box DFA == dfa_f2 (bit-exact)")
 
 
+def _qd_threshold_nanpercentile(v, alpha=5.2, width=91):
+    a = np.abs(np.asarray(v, float))
+    h = width // 2
+    pad = np.concatenate([np.full(h, np.nan), a, np.full(h, np.nan)])
+    win = np.lib.stride_tricks.sliding_window_view(pad, width)
+    q1, q3 = np.nanpercentile(win, [25, 75], axis=1)
+    return np.maximum(alpha * (q3 - q1) / 2.0, 1e-9)
+
+
+def t_qd_threshold_matches_nanpercentile():
+    rng = np.random.default_rng(11)
+    series = [
+        800.0 + rng.normal(0.0, 12.0, 40),
+        800.0 + rng.normal(0.0, 12.0, 91),
+        800.0 + rng.normal(0.0, 12.0, 400),
+        430.0 + np.cumsum(rng.normal(0.0, 1.5, 1500)),
+    ]
+    nan_rr = 800.0 + rng.normal(0.0, 8.0, 400)
+    nan_rr[200] = np.nan
+    nan_rr[210] = 450.0
+    nan_rr[211] = 1150.0
+    series.append(nan_rr)
+    long_rr = 800.0 + rng.normal(0.0, 8.0, 4200)
+    long_rr[2092:2094] = [450.0, 1150.0]
+    series.append(long_rr)
+    for rr in series:
+        old = D._qd_threshold
+        D._qd_threshold = _qd_threshold_nanpercentile
+        try:
+            ref_flags = D.lt_detect(rr)
+            ref_corr = D.lt_correct(rr)
+        finally:
+            D._qd_threshold = old
+        check(D.lt_detect(rr) == ref_flags,
+              f"lt_detect matches nanpercentile path (n={len(rr)})")
+        got_corr = D.lt_correct(rr)
+        check(np.array_equal(got_corr[0], ref_corr[0], equal_nan=True) and
+              np.array_equal(got_corr[1], ref_corr[1]) and
+              got_corr[2] == ref_corr[2],
+              f"lt_correct matches nanpercentile path (n={len(rr)})")
+
+
 def main():
     t_reference()
+    t_qd_threshold_matches_nanpercentile()
     t_sp()
     t_calibration()
     t_f32_random()
@@ -712,6 +775,7 @@ def main():
     t_new_rules_clean_identity()
     t_pair_rule()
     t_pair_rule_long_short()
+    t_pair_rule_incomplete_pause()
     t_late_pairs_alpha()
     t_lowhr_rule()
     t_soft_gap()

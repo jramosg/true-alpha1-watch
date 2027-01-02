@@ -2,9 +2,9 @@
 
 Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.garmin.com/en-US/developer/upload).
 
-> **Listing texts live in one folder per version** (`store/1.0.0/`, `store/1.1.0/`, ...), each with the description and what's new in English and Spanish plus a `PASTE_IN_PORTAL.txt` that gathers them for pasting. Images are shared and stay in `store/`. For the 1.1.0 (Edge) upload steps, see [1.1.0/UPLOAD_GUIDE.md](1.1.0/UPLOAD_GUIDE.md) (Spanish).
+> **Listing texts live in one folder per version** (`store/1.0.0/`, `store/1.1.0/`, ...), each with the description and what's new in English and Spanish, optional French files, plus a `PASTE_IN_PORTAL.txt` that gathers them for pasting. Images are shared and stay in `store/`. For the 1.1.0 (Edge) upload steps, see [1.1.0/UPLOAD_GUIDE.md](1.1.0/UPLOAD_GUIDE.md) (Spanish).
 >
-> **Adding a version:** copy the previous folder to `store/<version>/`, edit the four texts, run `python3 scripts/make_portal_paste.py <version>`; `tests/verify_project.py` checks that the manifest version has a folder, that the texts stay within the portal limits and that the paste file is current.
+> **Adding a version:** copy the previous folder to `store/<version>/`, edit the four texts (add `description_fr.txt` and `whats_new_fr.txt` for French), run `python3 scripts/make_portal_paste.py <version>`; `tests/verify_project.py` checks that the manifest version has a folder, that the texts stay within the portal limits and that the paste file is current.
 >
 > The portal rejects the characters `<` and `>` in text fields. The texts in this folder no longer contain them (`tests/verify_project.py` checks it); if you pasted an older version of the public description with "< 3%" or "> 3 s" it was edited, so re-paste it only if you update that listing.
 
@@ -13,7 +13,7 @@ Ready-to-upload package for [Garmin Connect IQ Developer Portal](https://apps.ga
 ## Step 1. App package (`.iq`)
 
 Upload the compiled multi-device release package:
-- **File:** [bin/TrueAlpha1.iq](../bin/TrueAlpha1.iq) (`5.2 MB`, 93 supported Garmin watches, EN + ES)
+- **File:** [bin/TrueAlpha1.iq](../bin/TrueAlpha1.iq) (`5.2 MB`, 93 supported Garmin watches, EN + ES + FR)
 
 > **Wording note:**
 > Per [README.md](../README.md), the engine is verified in the Connect IQ simulator and on synthetic data, there is one real run on a fenix 7 Pro Solar and one on an Edge 540, and nothing has been compared against ECG or Kubios.
@@ -27,19 +27,24 @@ Upload the compiled multi-device release package:
 |---|---|
 | **App Name (English)** | `TrueAlpha1: Live DFA α1, HRV & Zone 2` |
 | **App Name (Spanish)** | `TrueAlpha1: DFA α1, VFC y Zona 2` |
+| **App Name (French)** | `TrueAlpha1 : DFA α1, VFC et Zone 2` |
 | **App Type** | Data Field (auto-detected from `.iq` manifest) |
 | **Category** | `Health & Fitness` / `Running` |
 | **Pricing** | `Free` |
-| **Supported Languages** | `English`, `Spanish` |
-| **Version** | the one in `manifest.xml` (currently `1.1.0`) |
+| **Supported Languages** | `English`, `Spanish`, `French` |
+| **Version** | the one in `manifest.xml` (currently `1.3.1`) |
 
 ### Descriptions and release notes (plain text, no Markdown)
-Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit** per field. The descriptions keep the *Data Recording = Every Second* (Smart Recording) and pause `GAP` notes. Paste from the folder of the version you upload (`tests/verify_project.py` checks the limit), either the four files or the single `PASTE_IN_PORTAL.txt`:
+Garmin Connect IQ strips/ignores Markdown and enforces a **4,000-character limit** per field. The descriptions keep the *Data Recording = Every Second* (Smart Recording) and pause `GAP` notes. Paste from the folder of the version you upload (`tests/verify_project.py` checks the limit), either the text files or the single `PASTE_IN_PORTAL.txt`:
 - **English Description:** `store/<version>/description_en.txt`
 - **Spanish Description:** `store/<version>/description_es.txt`
+- **French Description (optional):** `store/<version>/description_fr.txt`
 - **English What's New:** `store/<version>/whats_new_en.txt`
 - **Spanish What's New:** `store/<version>/whats_new_es.txt`
+- **French What's New (optional):** `store/<version>/whats_new_fr.txt`
 - **All of them in portal order:** `store/<version>/PASTE_IN_PORTAL.txt`
+
+The two French files are optional and are pasted only when present in the version folder. `scripts/make_portal_paste.py` includes the French app name when French files first appear after a version without them, includes the French description when introduced or changed, and includes what's new whenever `whats_new_fr.txt` is present.
 
 `store/1.0.0/` is what the public listing says today; it is kept as it is for the record.
 
@@ -107,3 +112,7 @@ published listings in the version directories unchanged.
   tu línea base en los ajustes de Connect IQ. Para medir la VFC/HRV por la mañana,
   crea tu cuenta gratis de TrueHRV en https://truelabs.jonramos.dev/es/app/
   (información en https://truelabs.jonramos.dev/es/).
+- FR. Inscrivez-vous et importez votre fichier FIT sur https://truelabs.jonramos.dev/alpha1/fr/
+  puis copiez votre ligne de base dans les réglages Connect IQ. Pour la VFC du matin,
+  créez un compte TrueHRV gratuit sur https://truelabs.jonramos.dev/fr/app/
+  (présentation sur https://truelabs.jonramos.dev/fr/).

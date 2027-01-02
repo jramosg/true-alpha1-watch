@@ -289,6 +289,7 @@ class Params:
         self.TAU_WIDE = 0.30     # ... and |r - m| <= TAU_WIDE*m
         # v0.2 rules (SPEC.md sections 4.4.1 and 4.4.2); evaluated in
         # study_ectopic.py / study_lowhr.py
+        self.INCOMPLETE_PAUSE = False  # study only
         self.PAIR_ON = True      # compensated short-long pair rule (adopted)
         self.TAU_DIP = 0.08      # floor of the dip tolerance of the pair rule
         self.PAIR_LS_ON = True   # mirrored long-short pair (R-peak jitter)
@@ -416,10 +417,16 @@ class Corrector:
             # compensated pair, short-long (premature beat) or long-short
             # (late beat, R-peak jitter): both beats outside the dip
             # tolerance in opposite directions and their mean is a normal
-            # beat -> ECTOPIC pair (even when each beat is within t)
+            # beat -> ECTOPIC pair (even when each beat is within t). In
+            # tight-HRV stretches (tm <= TAU_MATCH_MIN), also catch
+            # short-long pairs with an incomplete compensatory pause whose
+            # full beat-to-beat swing still exceeds 2 * td * m.
             td = self._tol(m, p.TAU_DIP)
             r1 = self.pend[1][0]
             sl = r0 < m * (1.0 - td) and r1 > m * (1.0 + td)
+            if p.INCOMPLETE_PAUSE and not sl and tm <= p.TAU_MATCH_MIN:
+                sl = (r0 < m * (1.0 - td) and r1 > m * (1.0 + 0.5 * td) and
+                      (r1 - r0) > m * (2.0 * td))
             ls = (p.PAIR_LS_ON and r0 > m * (1.0 + td) and
                   r1 < m * (1.0 - td))
             if sl or ls:
@@ -681,7 +688,19 @@ def _qd_threshold(v, alpha=5.2, width=91):
     h = width // 2
     pad = np.concatenate([np.full(h, np.nan), a, np.full(h, np.nan)])
     win = np.lib.stride_tricks.sliding_window_view(pad, width)
-    q1, q3 = np.nanpercentile(win, [25, 75], axis=1)
+    n = win.shape[0]
+    q1 = np.empty(n, dtype=float)
+    q3 = np.empty(n, dtype=float)
+    if n <= 2 * h or not np.isfinite(a).all():
+        q1[:], q3[:] = np.nanpercentile(win, [25, 75], axis=1)
+    else:
+        q1[:h], q3[:h] = np.nanpercentile(win[:h], [25, 75], axis=1)
+        q1[-h:], q3[-h:] = np.nanpercentile(win[-h:], [25, 75], axis=1)
+        # Percentile copies the overlapping windows into a dense array.
+        batch = 2048
+        for start in range(h, n - h, batch):
+            rows = slice(start, min(start + batch, n - h))
+            q1[rows], q3[rows] = np.percentile(win[rows], [25, 75], axis=1)
     return np.maximum(alpha * (q3 - q1) / 2.0, 1e-9)
 
 

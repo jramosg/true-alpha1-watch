@@ -88,6 +88,8 @@ class Alpha1Engine {
     static const VALID_DEN = 6;
     // Bit 7 of the per-beat flag byte: "this beat follows a gap".
     static const JUNC = 0x80;
+    // Ring only. FIT verdicts do not include these bits.
+    static const PAIR_BIT = 0x40;
     static const MAD_K = 3.0f;
     static const TAU_SEED = 0.25f;
     static const TAU_PREV = 0.08f;
@@ -184,10 +186,13 @@ class Alpha1Engine {
     private var _valid as Boolean = false;
     private var _alpha1 as Float = 0.0f;
     private var _reason as Number = Alpha1Reason.WARMUP;
+    private var _ectopicGated as Boolean = false;
     private var _n as Number = 0;
     private var _artPct as Float = 0.0f;
     private var _trans as Boolean = false;
     private var _evalCount as Number = 0;
+    // Runtime copy of the live artifact gate. reset() leaves it alone.
+    private var _artMaxPct as Float = ART_MAX_PCT;
 
     private var _totalBeats as Number = 0;
 
@@ -227,6 +232,12 @@ class Alpha1Engine {
         _afterGap = false;
         _factN = 0;
         showNothing();
+    }
+
+    // Live artifact gate, percent of corrected beats in the window.
+    // Survives reset() so a new activity keeps the setting.
+    public function setArtMaxPct(pct as Float) as Void {
+        _artMaxPct = pct;
     }
 
     // TEST ONLY ((:debug): not in the release build): the vectors recorded
@@ -271,6 +282,7 @@ class Alpha1Engine {
             _hasPrev = false;
             _outRun = 0;
             _juncPending = true;
+            _ectopicGated = false;
             _trans = true;
             _eTrans = true;
             return;
@@ -299,6 +311,7 @@ class Alpha1Engine {
         _valid = false;
         _alpha1 = 0.0f;
         _reason = Alpha1Reason.WARMUP;
+        _ectopicGated = false;
         _n = 0;
         _artPct = 0.0f;
         _trans = false;
@@ -434,8 +447,10 @@ class Alpha1Engine {
     private function accept(c as Number, v as Float, k as Number,
                             flag as Number) as Void {
         consume(c, flag);
+        var ringFlag = (flag == BeatFlag.ECTOPIC && k == 2)
+            ? (flag | PAIR_BIT) : flag;
         for (var i = 0; i < k; i += 1) {
-            appendOut(v, flag);
+            appendOut(v, ringFlag);
         }
         if (flag == BeatFlag.OK) {
             refPush(v);
@@ -578,6 +593,7 @@ class Alpha1Engine {
             p += CAP;
         }
         var nf = 0;
+        var nEct = 0;
         var run = 0;
         var best = 0;
         var bt = 0.0f;
@@ -600,7 +616,10 @@ class Alpha1Engine {
                     jover = true;
                 }
             }
-            if ((fl & 0x7F) != BeatFlag.OK) {
+            if ((fl & 0x3F) != BeatFlag.OK) {
+                if ((fl & PAIR_BIT) != 0) {
+                    nEct += 1;
+                }
                 nf += 1;
                 run += 1;
                 if (run > best) {
@@ -657,7 +676,7 @@ class Alpha1Engine {
             reason = Alpha1Reason.WARMUP;
         } else if (n < N_MIN) {
             reason = Alpha1Reason.FEW_BEATS;
-        } else if (art >= ART_MAX_PCT) {
+        } else if (art >= _artMaxPct) {
             reason = Alpha1Reason.ARTIFACTS;
         } else if (best > RUN_MAX) {
             reason = Alpha1Reason.BURST;
@@ -666,6 +685,9 @@ class Alpha1Engine {
         }
         if (reason != Alpha1Reason.OK) {
             _phase = 0;
+            _ectopicGated = (reason == Alpha1Reason.ARTIFACTS)
+                && (jn == 0) && !_juncPending
+                && (nEct >= 4) && (nEct * 2 > nf);
             publish(false, 0.0f, reason, n, art, trans);
             return;
         }
@@ -718,6 +740,9 @@ class Alpha1Engine {
         _valid = show;
         _alpha1 = alpha;
         _reason = reason;
+        if (reason != Alpha1Reason.ARTIFACTS) {
+            _ectopicGated = false;
+        }
         _n = n;
         _artPct = art;
         _trans = trans;
@@ -914,6 +939,11 @@ class Alpha1Engine {
         return _reason;
     }
 
+    // The pair flag covers both short-long and long-short corrections.
+    public function isEctopicGated() as Boolean {
+        return _ectopicGated;
+    }
+
     // Only meaningful while isValid().
     public function getAlpha1() as Float {
         return _alpha1;
@@ -991,9 +1021,9 @@ class Alpha1Engine {
         return _ring[(_ringHead - 1 - k + CAP) % CAP];
     }
 
-    // The verdict of the k-th newest corrected beat (JUNC masked off).
+    // The verdict of the k-th newest corrected beat (ring bits masked off).
     public function correctedFlagBack(k as Number) as Number {
-        return _flags[(_ringHead - 1 - k + CAP) % CAP] & 0x7F;
+        return _flags[(_ringHead - 1 - k + CAP) % CAP] & 0x3F;
     }
 
     // Seconds of RR still needed to fill the 120 s window (0 once full).

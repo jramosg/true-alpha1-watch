@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static verification of the TrueAlpha1 project (stdlib only).
 
-Checks the manifest, resources, EN/ES strings, settings, FIT fields, the Monkey
+Checks the manifest, resources, EN/ES/FR strings, settings, FIT fields, the Monkey
 C sources (forbidden APIs, bounded buffers, debug-only replay, the pieces of
 the TrueHRV receivers that must survive), the DFA engine against
 research/dfa/SPEC.md (constants, reason and verdict codes, scale formulas, no
@@ -122,7 +122,7 @@ def check_manifest():
     if perms != ["Ant", "BluetoothLowEnergy", "FitContributor"]:
         fail(f"manifest.xml: permissions {perms}")
     langs = sorted(el.text for el in app.iter(f"{IQ}language"))
-    if langs != ["eng", "spa"]:
+    if langs != ["eng", "fre", "spa"]:
         fail(f"manifest.xml: languages {langs}")
     products = [p.attrib["id"] for p in app.iter(f"{IQ}product")]
     if len(products) != len(set(products)):
@@ -168,36 +168,51 @@ def check_resources():
         "resources/settings/settings.xml",
         "resources/strings/strings.xml",
         "resources-spa/strings/strings.xml",
+        "resources-fre/strings/strings.xml",
         "resources-debug/settings/properties.xml",
     ):
         try:
             parsed[rel] = ET.parse(os.path.join(ROOT, rel)).getroot()
         except (OSError, ET.ParseError) as exc:
             fail(f"{rel}: {exc}")
-    if len(parsed) < 7:
+    if len(parsed) < 8:
         return {}, {}
 
     en = {e.attrib["id"]: e.text or "" for e in parsed["resources/strings/strings.xml"].iter("string")}
     es = {e.attrib["id"]: e.text or "" for e in parsed["resources-spa/strings/strings.xml"].iter("string")}
-    if set(en) != set(es):
-        fail(f"strings EN/ES differ: only EN {sorted(set(en) - set(es))}, only ES {sorted(set(es) - set(en))}")
+    fr = {e.attrib["id"]: e.text or "" for e in parsed["resources-fre/strings/strings.xml"].iter("string")}
+    if set(en) != set(es) or set(en) != set(fr):
+        fail(
+            "strings EN/ES/FR differ: "
+            f"only EN {sorted(set(en) - set(es) - set(fr))}, "
+            f"only ES {sorted(set(es) - set(en) - set(fr))}, "
+            f"only FR {sorted(set(fr) - set(en) - set(es))}, "
+            f"EN+ES missing from FR {sorted((set(en) & set(es)) - set(fr))}, "
+            f"EN+FR missing from ES {sorted((set(en) & set(fr)) - set(es))}, "
+            f"ES+FR missing from EN {sorted((set(es) & set(fr)) - set(en))}"
+        )
     else:
-        ok(f"EN/ES strings: {len(en)} keys each")
+        ok(f"EN/ES/FR strings: {len(en)} keys each")
     for k, v in en.items():
-        if re.findall(r"\$\d+\$", v) != re.findall(r"\$\d+\$", es.get(k, "")):
+        want = re.findall(r"\$\d+\$", v)
+        if want != re.findall(r"\$\d+\$", es.get(k, "")) or want != re.findall(r"\$\d+\$", fr.get(k, "")):
             fail(f"placeholder mismatch in string {k}")
-        if not v.strip() or not es.get(k, "").strip():
+        if not v.strip() or not es.get(k, "").strip() or not fr.get(k, "").strip():
             fail(f"empty string {k}")
         if "?" in es.get(k, "") and "¿" not in es[k]:
             fail(f"Spanish string {k} lacks the opening ¿")
         if re.search(r"\balfa1\b", es.get(k, ""), re.IGNORECASE):
             fail(f"Spanish string {k} uses 'alfa1' instead of 'alpha1': {es[k]!r}")
-    for lang, tbl in (("EN", en), ("ES", es)):
+        if re.search(r"\balfa1\b", fr.get(k, ""), re.IGNORECASE):
+            fail(f"French string {k} uses 'alfa1' instead of 'alpha1': {fr[k]!r}")
+    for lang, tbl in (("EN", en), ("ES", es), ("FR", fr)):
         rdy = tbl.get("LabelReadiness", "")
         if len(rdy) > 4:
             fail(f"{lang} LabelReadiness {rdy!r} exceeds 4 characters")
     if es.get("LabelReadiness") == "RDY":
         fail("Spanish LabelReadiness is still untranslated 'RDY'")
+    if fr.get("LabelReadiness") == "RDY":
+        fail("French LabelReadiness is still untranslated 'RDY'")
 
     props = {e.attrib["id"] for e in parsed["resources/settings/properties.xml"].iter("property")}
     debug_props = {e.attrib["id"] for e in parsed["resources-debug/settings/properties.xml"].iter("property")}
@@ -208,8 +223,8 @@ def check_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     for rel in ("resources/settings/settings.xml", "resources/fitcontributions/fitcontributions.xml"):
         for ref in re.findall(r"@Strings\.(\w+)", read(rel)):
-            if ref not in en or ref not in es:
-                fail(f"{rel} references undefined @Strings.{ref} in EN/ES")
+            if ref not in en or ref not in es or ref not in fr:
+                fail(f"{rel} references undefined @Strings.{ref} in EN/ES/FR")
     groups = list(settings_root.iter("group"))
     if not groups:
         fail("settings.xml must organize settings into <group> sections")
@@ -221,8 +236,8 @@ def check_resources():
             val = g.attrib.get(attr)
             if val is not None:
                 m = re.fullmatch(r"@Strings\.(\w+)", val)
-                if not m or m.group(1) not in en or m.group(1) not in es:
-                    fail(f"settings.xml group {gid!r} {attr}={val!r} does not resolve in EN and ES")
+                if not m or m.group(1) not in en or m.group(1) not in es or m.group(1) not in fr:
+                    fail(f"settings.xml group {gid!r} {attr}={val!r} does not resolve in EN, ES, and FR")
         if "title" not in g.attrib:
             fail(f"settings.xml group {gid!r} is missing a title attribute")
     for s in settings_root.iter("setting"):
@@ -231,12 +246,16 @@ def check_resources():
             val = s.attrib.get(attr)
             if val is not None:
                 m = re.fullmatch(r"@Strings\.(\w+)", val)
-                if not m or m.group(1) not in en or m.group(1) not in es:
-                    fail(f"settings.xml setting {pkey!r} {attr}={val!r} does not resolve in EN and ES")
+                if not m or m.group(1) not in en or m.group(1) not in es or m.group(1) not in fr:
+                    fail(f"settings.xml setting {pkey!r} {attr}={val!r} does not resolve in EN, ES, and FR")
         if pkey == "@Properties.hrVt1Cap":
             cfg = s.find("settingConfig")
             if cfg is None or cfg.attrib.get("min") != "110" or cfg.attrib.get("max") != "210":
                 fail(f"settings.xml hrVt1Cap bounds must be min='110' max='210', got {cfg.attrib if cfg is not None else None}")
+        if pkey == "@Properties.artMaxPct":
+            cfg = s.find("settingConfig")
+            if cfg is None or cfg.attrib.get("min") != "3" or cfg.attrib.get("max") != "15":
+                fail(f"settings.xml artMaxPct bounds must be min='3' max='15', got {cfg.attrib if cfg is not None else None}")
     if "debugReplay" in props or "debugReplay" in settings_txt:
         fail("debugReplay must exist only in resources-debug, not in the release resources/settings")
     if "debugReplay" not in debug_props:
@@ -249,6 +268,8 @@ def check_resources():
         fail(f"VT1/VT2 defaults must be 0.75 / 0.50, got {defaults.get('vt1')} / {defaults.get('vt2')}")
     if defaults.get("hrVt1Cap") != "160":
         fail(f"hrVt1Cap default must be 160, got {defaults.get('hrVt1Cap')}")
+    if defaults.get("artMaxPct") != "3":
+        fail(f"artMaxPct default must be 3, got {defaults.get('artMaxPct')}")
     ok(f"settings: {len(props)} properties in {len(groups)} groups, all in settings.xml; debugReplay only in resources-debug")
 
     # Every property the code reads exists, every Rez.Strings reference exists.
@@ -257,8 +278,8 @@ def check_resources():
         if key not in props and key not in debug_props:
             fail(f"code reads undefined property {key}")
     for ref in set(re.findall(r"Rez\.Strings\.(\w+)", src)):
-        if ref not in en:
-            fail(f"code references undefined Rez.Strings.{ref}")
+        if ref not in en or ref not in es or ref not in fr:
+            fail(f"code references undefined Rez.Strings.{ref} in EN/ES/FR")
     ok("properties and Rez.Strings used by the code all exist")
     return en, parsed
 
@@ -663,12 +684,11 @@ def check_engine():
             fail(f"{name} touches the test-only low-HR switch")
     if len(re.findall(r"\b_lowHr\s*=(?!=)", src)) != 1:
         fail("Alpha1Engine._lowHr must be written only by its initialiser and by setLowHrForTest")
-    # The junction mark (JUNC) lives in bit 7 of the flag byte: every read of
-    # the verdict masks it (P0 and the test accessor), only appendOut writes it.
-    if "& 0x7F" not in (function_body(src, "correctedFlagBack") or ""):
-        fail("Alpha1Engine.correctedFlagBack must mask the JUNC bit (& 0x7F)")
-    if "(fl & 0x7F) != BeatFlag.OK" not in (function_body(src, "startEvaluation") or ""):
-        fail("Alpha1Engine.startEvaluation must mask the JUNC bit when it counts the corrected beats")
+    # Bits 7 and 6 hold JUNC and PAIR_BIT only in the corrected ring.
+    if "& 0x3F" not in (function_body(src, "correctedFlagBack") or ""):
+        fail("Alpha1Engine.correctedFlagBack must mask both ring bits (& 0x3F)")
+    if "(fl & 0x3F) != BeatFlag.OK" not in (function_body(src, "startEvaluation") or ""):
+        fail("Alpha1Engine.startEvaluation must mask both ring bits when it counts the corrected beats")
     if len(re.findall(r"\b_flags\[[^\]]*\]\s*=(?!=)", src)) != 1 or "flag | JUNC" not in (function_body(src, "appendOut") or ""):
         fail("only Alpha1Engine.appendOut may write the flag byte, and it sets JUNC from _juncPending")
     # The soft gap: no hard-reset side effects in the short branch.
@@ -935,6 +955,7 @@ def check_store_texts():
     for label, title in (
         ("NAME_EN", make_portal_paste.NAME_EN),
         ("NAME_ES", make_portal_paste.NAME_ES),
+        ("NAME_FR", make_portal_paste.NAME_FR),
         ("LEGACY_NAME_EN", make_portal_paste.LEGACY_NAME_EN),
         ("LEGACY_NAME_ES", make_portal_paste.LEGACY_NAME_ES),
     ):
