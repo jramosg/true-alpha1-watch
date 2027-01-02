@@ -304,7 +304,7 @@ comparación con ECG o Kubios. Otra salida con un Edge y banda de pecho (o 540 +
    un campo nativo de la misma pantalla durante un tramo estable y uno con
    arrancadas: deben coincidir salvo ±1 W. Con `Promedio de potencia = 1/3/5/10/30`.
 3. **Vuelta.** Pulsa lap varias veces: la potencia de vuelta debe coincidir con
-   la «Pot. vuelta» nativa (promedio con ceros), y el α1 de vuelta no debe
+   la "Pot. vuelta" nativa (promedio con ceros), y el α1 de vuelta no debe
    mostrar valor en los primeros 120 s de cada vuelta.
 4. **α1 de N minutos.** Con `Promedio de α1 = 2/3/4`, ¿sigue al α1 en vivo con
    retraso y sin saltos? Debe mostrar `--` hasta tener 3 evaluaciones.
