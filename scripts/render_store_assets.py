@@ -18,12 +18,11 @@ Chrome, downsamples with Lanczos to exact Garmin Store dimensions, strips alpha
 from __future__ import annotations
 
 import math
-import os
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from PIL import Image
 
@@ -95,7 +94,9 @@ html, body {
 """
 
 
-def color_for(val: float, palette: dict[str, str], vt1: float = 0.75, vt2: float = 0.50) -> str:
+def color_for(
+    val: float, palette: dict[str, str], vt1: float = 0.75, vt2: float = 0.50
+) -> str:
     if val >= vt1:
         return palette["green"]
     if val >= vt2:
@@ -103,7 +104,9 @@ def color_for(val: float, palette: dict[str, str], vt1: float = 0.75, vt2: float
     return palette["red"]
 
 
-def trend_svg(cx: float, cy: float, size: float, direction: int, color: str, stroke_w: float = 2.4) -> str:
+def trend_svg(
+    cx: float, cy: float, size: float, direction: int, color: str, stroke_w: float = 2.4
+) -> str:
     """Crisp vector trend glyph matching Layouts.drawTrend."""
     r = size
     if direction > 0:
@@ -112,7 +115,7 @@ def trend_svg(cx: float, cy: float, size: float, direction: int, color: str, str
             f'stroke-linejoin="round" fill="none">'
             f'<line x1="{cx:.1f}" y1="{cy + r:.1f}" x2="{cx:.1f}" y2="{cy - r:.1f}"/>'
             f'<polyline points="{cx - r * 0.78:.1f},{cy - r * 0.15:.1f} {cx:.1f},{cy - r:.1f} {cx + r * 0.78:.1f},{cy - r * 0.15:.1f}"/>'
-            f'</g>'
+            f"</g>"
         )
     if direction < 0:
         return (
@@ -120,7 +123,7 @@ def trend_svg(cx: float, cy: float, size: float, direction: int, color: str, str
             f'stroke-linejoin="round" fill="none">'
             f'<line x1="{cx:.1f}" y1="{cy - r:.1f}" x2="{cx:.1f}" y2="{cy + r:.1f}"/>'
             f'<polyline points="{cx - r * 0.78:.1f},{cy + r * 0.15:.1f} {cx:.1f},{cy + r:.1f} {cx + r * 0.78:.1f},{cy + r * 0.15:.1f}"/>'
-            f'</g>'
+            f"</g>"
         )
     return (
         f'<line x1="{cx - r * 0.9:.1f}" y1="{cy:.1f}" x2="{cx + r * 0.9:.1f}" y2="{cy:.1f}" '
@@ -182,7 +185,9 @@ def sparkline_svg(
                 f'stroke="{col}" stroke-width="{stroke_w:.1f}" stroke-linecap="round"/>'
             )
         else:
-            out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{stroke_w * 0.5:.1f}" fill="{col}"/>')
+            out.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{stroke_w * 0.5:.1f}" fill="{col}"/>'
+            )
         prev_x, prev_y = px, py
 
     return "\n".join(out)
@@ -245,7 +250,9 @@ def render_large_screen_content(
         arrow_x = zone_x + (r * 0.24 if len(zone_str) <= 3 else r * 0.28)
         if rect_box is not None:
             arrow_x = zone_x + rect_box[2] * 0.175
-        parts.append(trend_svg(arrow_x, top_y, zone_size * 0.42, trend, ink, stroke_w=2.3))
+        parts.append(
+            trend_svg(arrow_x, top_y, zone_size * 0.42, trend, ink, stroke_w=2.3)
+        )
     else:
         parts.append(
             f'<text x="{cx:.1f}" y="{top_y - r * 0.10:.1f}" text-anchor="middle" dominant-baseline="central" '
@@ -379,7 +386,7 @@ def round_watch_svg(
         btn_svg.append(
             f'<g transform="translate({bx:.1f},{by:.1f}) rotate({deg})">'
             f'<rect x="-7" y="-10" width="10" height="20" rx="3" fill="url(#btnGrad-{uid})" stroke="#0B1118" stroke-width="1"/>'
-            f'</g>'
+            f"</g>"
         )
     for deg in buttons_right:
         rad = math.radians(deg)
@@ -388,14 +395,14 @@ def round_watch_svg(
         btn_svg.append(
             f'<g transform="translate({bx:.1f},{by:.1f}) rotate({deg})">'
             f'<rect x="-3" y="-11" width="10" height="22" rx="3" fill="url(#btnGrad-{uid})" stroke="#0B1118" stroke-width="1"/>'
-            f'</g>'
+            f"</g>"
         )
 
     # 60 subtle bezel tick marks
     ticks_svg: list[str] = []
     for i in range(60):
         ang = math.radians(i * 6 - 90)
-        is_major = (i % 5 == 0)
+        is_major = i % 5 == 0
         r_in = screen_r + (bezel_r - screen_r) * (0.28 if is_major else 0.48)
         r_out = bezel_r - (bezel_r - screen_r) * 0.16
         x1 = cx + math.cos(ang) * r_in
@@ -538,7 +545,7 @@ def rect_watch_svg(
     <rect x="{x0 + 4:.1f}" y="{y0 + 4:.1f}" width="{cw - 8:.1f}" height="{ch - 8:.1f}" rx="27" fill="#0A0F16"/>
   </g>
 
-  <rect x="{sx:.1f}" y="{sy:.1f}" width="{sw:.1f}" height="{sh:.1f}" rx="20" fill="{DARK_COLORS['bg']}" stroke="#334155" stroke-width="1"/>
+  <rect x="{sx:.1f}" y="{sy:.1f}" width="{sw:.1f}" height="{sh:.1f}" rx="20" fill="{DARK_COLORS["bg"]}" stroke="#334155" stroke-width="1"/>
   <g clip-path="url(#clip-{uid})">
     {content}
     <path d="M {sx:.1f} {sy:.1f} L {sx + sw:.1f} {sy:.1f} L {sx + sw * 0.35:.1f} {sy + sh * 0.55:.1f} L {sx:.1f} {sy + sh * 0.72:.1f} Z" fill="url(#rglass-{uid})"/>
@@ -630,7 +637,21 @@ def build_hero_html(lang: str) -> str:
         trust = "93 Garmin Watches  ·  ANT+ & BLE Auto  ·  Raw RR FIT Audit"
         badge = "λ = 500 · < 3% Gate"
 
-    spark = [1.22, 1.18, 1.12, 1.06, 1.00, 0.96, 0.92, 0.89, 0.87, 0.85, 0.84, 0.86, 0.86]
+    spark = [
+        1.22,
+        1.18,
+        1.12,
+        1.06,
+        1.00,
+        0.96,
+        0.92,
+        0.89,
+        0.87,
+        0.85,
+        0.84,
+        0.86,
+        0.86,
+    ]
     watch = round_watch_svg(
         f"hero-{lang}",
         470,
@@ -654,9 +675,7 @@ def build_hero_html(lang: str) -> str:
         ),
     )
 
-    pills_html = "\n".join(
-        f'<span class="pill">{p}</span>' for p in pills
-    )
+    pills_html = "\n".join(f'<span class="pill">{p}</span>' for p in pills)
 
     return f"""<!DOCTYPE html>
 <html>
@@ -829,7 +848,9 @@ h1 {{
 </html>"""
 
 
-def screen_shell(title: str, subtitle: str, body_html: str, footer_html: str, accent: str = "#00E676") -> str:
+def screen_shell(
+    title: str, subtitle: str, body_html: str, footer_html: str, accent: str = "#00E676"
+) -> str:
     return f"""<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><style>{BASE_CSS}
@@ -929,7 +950,21 @@ def screen_shell(title: str, subtitle: str, body_html: str, footer_html: str, ac
 
 
 def build_screen_1_html() -> str:
-    spark = [1.22, 1.18, 1.12, 1.06, 1.00, 0.95, 0.91, 0.88, 0.86, 0.84, 0.85, 0.86, 0.86]
+    spark = [
+        1.22,
+        1.18,
+        1.12,
+        1.06,
+        1.00,
+        0.95,
+        0.91,
+        0.88,
+        0.86,
+        0.84,
+        0.85,
+        0.86,
+        0.86,
+    ]
     watch = round_watch_svg(
         "s1",
         470,
@@ -1241,7 +1276,9 @@ def build_screen_5_html() -> str:
     )
 
 
-def render_html_to_png(html: str, width: int, height: int, workdir: Path, name: str) -> Image.Image:
+def render_html_to_png(
+    html: str, width: int, height: int, workdir: Path, name: str
+) -> Image.Image:
     html_path = workdir / f"{name}.html"
     raw_png = workdir / f"{name}_2x.png"
     profile_dir = workdir / f"profile_{name}"
@@ -1306,13 +1343,62 @@ def main() -> None:
     try:
         jobs = [
             ("cover_500x500", 500, 500, build_cover_html(), "png", COVER_MAX_BYTES),
-            ("hero_en_1440x720", 1440, 720, build_hero_html("en"), "png", HERO_MAX_BYTES),
-            ("hero_es_1440x720", 1440, 720, build_hero_html("es"), "png", HERO_MAX_BYTES),
-            ("screen_1_aerobic_live", 720, 720, build_screen_1_html(), "screen", SCREEN_MAX_BYTES),
-            ("screen_2_thresholds_step_test", 720, 720, build_screen_2_html(), "screen", SCREEN_MAX_BYTES),
-            ("screen_3_honest_quality_gate", 720, 720, build_screen_3_html(), "screen", SCREEN_MAX_BYTES),
-            ("screen_4_adaptive_layouts", 720, 720, build_screen_4_html(), "screen", SCREEN_MAX_BYTES),
-            ("screen_5_fit_audit_dual_radio", 720, 720, build_screen_5_html(), "screen", SCREEN_MAX_BYTES),
+            (
+                "hero_en_1440x720",
+                1440,
+                720,
+                build_hero_html("en"),
+                "png",
+                HERO_MAX_BYTES,
+            ),
+            (
+                "hero_es_1440x720",
+                1440,
+                720,
+                build_hero_html("es"),
+                "png",
+                HERO_MAX_BYTES,
+            ),
+            (
+                "screen_1_aerobic_live",
+                720,
+                720,
+                build_screen_1_html(),
+                "screen",
+                SCREEN_MAX_BYTES,
+            ),
+            (
+                "screen_2_thresholds_step_test",
+                720,
+                720,
+                build_screen_2_html(),
+                "screen",
+                SCREEN_MAX_BYTES,
+            ),
+            (
+                "screen_3_honest_quality_gate",
+                720,
+                720,
+                build_screen_3_html(),
+                "screen",
+                SCREEN_MAX_BYTES,
+            ),
+            (
+                "screen_4_adaptive_layouts",
+                720,
+                720,
+                build_screen_4_html(),
+                "screen",
+                SCREEN_MAX_BYTES,
+            ),
+            (
+                "screen_5_fit_audit_dual_radio",
+                720,
+                720,
+                build_screen_5_html(),
+                "screen",
+                SCREEN_MAX_BYTES,
+            ),
         ]
 
         results: list[tuple[Path, tuple[int, int], str, int]] = []
@@ -1330,7 +1416,9 @@ def main() -> None:
 
         print("Rendered Garmin Connect IQ Store assets:")
         for out, dims, mode, size in results:
-            print(f"  - {out.relative_to(ROOT)} : {dims[0]}x{dims[1]} {mode} {size / 1024:.1f} KB")
+            print(
+                f"  - {out.relative_to(ROOT)} : {dims[0]}x{dims[1]} {mode} {size / 1024:.1f} KB"
+            )
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 

@@ -18,16 +18,16 @@ and on. Then the benefit: late pairs injected at 1-3 % of the beats
 (SD 0.5-1.5 % of RR, the regime of the real run), seeds 1900000+.
 Writes results/jitter.txt.
 """
-import sys
 
-import numpy as np
+import sys
 
 import dfa_ref as D
 import gen as G
+import numpy as np
 from common import Out, fmt_table, pmap
-from study_artifacts import FROZEN, alpha, err_stats, run_flags, win
-from study_lowhr import GATE_PCT, GATE_RUN, N_MIN, summarize
+from study_artifacts import FROZEN, alpha, run_flags, win
 from study_ectopic import HDR, line, silent
+from study_lowhr import GATE_PCT, GATE_RUN, N_MIN, summarize
 
 OFF = dict(PAIR_LS_ON=False)
 ON = dict(PAIR_LS_ON=True)
@@ -50,7 +50,7 @@ def inject_late(rng, rr, rate_pct, lateness):
         s0, s1 = rr[i], rr[i + 1]
         rr[i] = s0 * (1.0 + p)
         rr[i + 1] = s1 - s0 * p
-        truth[i:i + 2] = 1
+        truth[i : i + 2] = 1
     return rr, truth
 
 
@@ -63,8 +63,16 @@ def trial(args):
         sc["hr"] = float(rng.uniform(120, 170))
         sc["rsa"] = 0.0
         sc["kind"] = "steady"
-    rr = G.make_rr(rng, 182, sc["hr"], sc["alpha"], sc["sd_frac"],
-                   sc["kind"], sc["rsa"], sc["resp"])
+    rr = G.make_rr(
+        rng,
+        182,
+        sc["hr"],
+        sc["alpha"],
+        sc["sd_frac"],
+        sc["kind"],
+        sc["rsa"],
+        sc["resp"],
+    )
     if rate:
         raw, truth = inject_late(rng, rr, rate, (0.08, 0.16))
     else:
@@ -76,8 +84,7 @@ def trial(args):
     r["n"] = len(xd)
     r["art"] = 100.0 * fw.mean() if len(fw) else 100.0
     r["run"] = run_flags(fw)
-    r["shown"] = bool(r["n"] >= N_MIN and r["art"] < GATE_PCT
-                      and r["run"] <= GATE_RUN)
+    r["shown"] = bool(r["n"] >= N_MIN and r["art"] < GATE_PCT and r["run"] <= GATE_RUN)
     r["clean"] = alpha(win(rr)[1])
     r["alpha"] = alpha(xd)
     m = np.arange(len(truth)) >= 10
@@ -89,8 +96,7 @@ def trial(args):
 
 
 def run(scn, rate, pk, n, seed0):
-    return pmap(trial, [(seed0 + 1000 * rate + k, scn, rate, pk)
-                        for k in range(n)])
+    return pmap(trial, [(seed0 + 1000 * rate + k, scn, rate, pk) for k in range(n)])
 
 
 def main(n=400):
@@ -99,23 +105,34 @@ def main(n=400):
     out("")
     out("### Clean windows: false-alarm budget (rule off vs on)")
     tab, ok = [], True
-    for scn, seed0 in (("dev", 1800000), ("held", 1850000),
-                       ("regular", 1870000)):
-        cl = {lab: summarize(run(scn, 0, pk, 3 * n, seed0))
-              for lab, pk in (("off", OFF), ("on", ON))}
+    for scn, seed0 in (("dev", 1800000), ("held", 1850000), ("regular", 1870000)):
+        cl = {
+            lab: summarize(run(scn, 0, pk, 3 * n, seed0))
+            for lab, pk in (("off", OFF), ("on", ON))
+        }
         d_fa = cl["on"]["fa"] - cl["off"]["fa"]
         d_sh = cl["on"]["shown"] - cl["off"]["shown"]
         ok = ok and d_fa <= FA_BUDGET and d_sh >= -SHOWN_BUDGET
         for lab, c in cl.items():
-            tab.append([f"{scn} {lab}", c["n"], f"{c['shown']:.1f}",
-                        f"{c['fa']:.2f}", f"{c['rmse']:.4f}"])
+            tab.append(
+                [
+                    f"{scn} {lab}",
+                    c["n"],
+                    f"{c['shown']:.1f}",
+                    f"{c['fa']:.2f}",
+                    f"{c['rmse']:.4f}",
+                ]
+            )
         tab.append([f"{scn} delta", "", f"{d_sh:+.1f}", f"{d_fa:+.2f}", ""])
-    for ln in fmt_table(["", "windows", "% shown", "FA / 1000 clean",
-                         "RMSE vs clean (shown)"], tab):
+    for ln in fmt_table(
+        ["", "windows", "% shown", "FA / 1000 clean", "RMSE vs clean (shown)"], tab
+    ):
         out(ln)
     out("")
-    out(f"budget (dFA <= +{FA_BUDGET}, d shown >= -{SHOWN_BUDGET} pp): "
-        f"{'MET' if ok else 'EXCEEDED'}")
+    out(
+        f"budget (dFA <= +{FA_BUDGET}, d shown >= -{SHOWN_BUDGET} pp): "
+        f"{'MET' if ok else 'EXCEEDED'}"
+    )
     out("")
     out("### Benefit: late pairs injected (lateness U(0.08, 0.16))")
     tab = []
@@ -123,12 +140,11 @@ def main(n=400):
         for rate in (1, 2, 3):
             for lab, pk in (("off", OFF), ("on", ON)):
                 rs = run(scn, rate, pk, n, seed0)
-                tab.append(line(f"{scn} {rate}% {lab}", summarize(rs))
-                           + [silent(rs)])
+                tab.append(line(f"{scn} {rate}% {lab}", summarize(rs)) + [silent(rs)])
     for ln in fmt_table(HDR + ["silent failures"], tab):
         out(ln)
     out("")
-    out(f"ADOPTED: PAIR_LS_ON=True" if ok else "NOT ADOPTED")
+    out("ADOPTED: PAIR_LS_ON=True" if ok else "NOT ADOPTED")
     out.save()
     return ok
 

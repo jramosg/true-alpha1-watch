@@ -12,6 +12,7 @@ a second containing two beats keeps only one, so the series can miss beats.
 We keep only runs where consecutive record timestamps differ by 1-2 s and
 the RR is consistent with the elapsed time.
 """
+
 import glob
 import importlib.util
 import os
@@ -21,7 +22,9 @@ import numpy as np
 # The TrueHRV watch repo, checked out next to this one.
 TRUEHRV = os.environ.get(
     "TRUEHRV_DIR",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "true-hrv-watch"),
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "true-hrv-watch"
+    ),
 )
 
 
@@ -40,8 +43,9 @@ def load(min_beats=40):
     if fd is None:
         return []
     out = []
-    files = sorted(glob.glob(os.path.join(TRUEHRV, "research", "real-data",
-                                          "fit", "*.fit")))
+    files = sorted(
+        glob.glob(os.path.join(TRUEHRV, "research", "real-data", "fit", "*.fit"))
+    )
     for k, path in enumerate(files):
         msgs, _ = fd.decode(path)
         recs = [m for m in msgs if m["name"] == "record"]
@@ -52,7 +56,7 @@ def load(min_beats=40):
             if v is None or v >= 65000 or ts is None:
                 continue
             if last is not None and v == last[1]:
-                break          # frozen value after the measurement ended
+                break  # frozen value after the measurement ended
             rr.append(float(v))
             last = (ts, v)
         if len(rr) >= min_beats:

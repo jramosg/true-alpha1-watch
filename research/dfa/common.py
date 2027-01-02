@@ -1,4 +1,5 @@
 """Shared helpers: deterministic parallel map and result files."""
+
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -40,8 +41,10 @@ class Out:
 
 def fmt_table(header, rows):
     """Markdown table as a list of lines."""
-    out = ["| " + " | ".join(header) + " |",
-           "|" + "|".join("---:" for _ in header) + "|"]
+    out = [
+        "| " + " | ".join(header) + " |",
+        "|" + "|".join("---:" for _ in header) + "|",
+    ]
     for r in rows:
         out.append("| " + " | ".join(str(c) for c in r) + " |")
     return out

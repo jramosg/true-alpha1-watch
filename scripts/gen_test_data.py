@@ -60,12 +60,19 @@ import specconst  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DFA = os.path.join(ROOT, "research", "dfa")
-REASONS = {"ok": 0, "warmup": 1, "few_beats": 2, "artifacts": 3, "burst": 4,
-           "degenerate": 5, "gaps": 6}
+REASONS = {
+    "ok": 0,
+    "warmup": 1,
+    "few_beats": 2,
+    "artifacts": 3,
+    "burst": 4,
+    "degenerate": 5,
+    "gaps": 6,
+}
 STREAM_SEED = 20261129
 STREAM_SECONDS = 600
 STREAM_GAP_TICK = 360
-N_VECTORS = 28    # research/dfa/vectors/*.json, all replayed
+N_VECTORS = 28  # research/dfa/vectors/*.json, all replayed
 # config keys of a vector the harness knows how to apply (key in the vector
 # JSON -> key in the compact schema). A new one must be wired in
 # tests-mc/source/Harness.mc (Session.initialize) before it is listed here.
@@ -79,7 +86,7 @@ def engine_period():
 
 
 def hex8(v):
-    return "%08x" % struct.unpack("<I", struct.pack("<f", float(v)))[0]
+    return f"{struct.unpack('<I', struct.pack('<f', float(v)))[0]:08x}"
 
 
 def strip0x(h):
@@ -93,17 +100,21 @@ def dumps(obj):
 
 def f32_ms(ticks):
     import numpy as np
+
     f = np.float32
     return [f(f(f(t) * f(1000.0)) / f(1024.0)) for t in ticks]
 
 
 def convert_vector(path):
-    v = json.load(open(path))
+    with open(path) as f:
+        v = json.load(f)
     inp, exp = v["input"], v["expected"]
     # The MC side computes rr = (ticks * 1000.0f) / 1024.0f, exact in float32
     # (ticks * 125 < 2^24); the vector carries the same number.
-    assert all(t * 1000.0 / 1024.0 == b
-               for t, b in zip(inp["rr_ticks"], inp["rr_ms"])), path
+    assert all(
+        t * 1000.0 / 1024.0 == b
+        for t, b in zip(inp["rr_ticks"], inp["rr_ms"], strict=True)
+    ), path
     ev = exp["evaluations"]
     cfg = v.get("config", {})
     unknown = sorted(set(cfg) - set(CONFIG_KEYS))
@@ -122,8 +133,7 @@ def convert_vector(path):
         "eN": [e["n"] for e in ev],
         "eArt": [strip0x(e["art_pct_hex"]) for e in ev],
         "eTrans": [1 if e["transitional"] else 0 for e in ev],
-        "eAlpha": [strip0x(e["alpha1_hex"]) if "alpha1_hex" in e else ""
-                   for e in ev],
+        "eAlpha": [strip0x(e["alpha1_hex"]) if "alpha1_hex" in e else "" for e in ev],
         "raw": exp["raw_flags"],
         "cHex": "".join(strip0x(h) for h in exp["corrected_hex"]),
         "cFlags": exp["corrected_flags"],
@@ -137,15 +147,23 @@ def convert_vector(path):
 def build_stream():
     """The 10 minute stream, expected values from the float32 port."""
     import numpy as np
+
     sys.path.insert(0, DFA)
     import dfa_f32 as F  # noqa: E402
     import gen as G  # noqa: E402
 
     rng = np.random.default_rng(STREAM_SEED)
     # +30 bpm over the run: 150 -> 180 bpm.
-    rr = G.make_rr(rng, STREAM_SECONDS + 5, 150.0, 0.8, 0.02,
-                   kind=lambda t: 30.0 * np.minimum(t / STREAM_SECONDS, 1.0),
-                   rsa_ms=8.0, resp_hz=0.55)
+    rr = G.make_rr(
+        rng,
+        STREAM_SECONDS + 5,
+        150.0,
+        0.8,
+        0.02,
+        kind=lambda t: 30.0 * np.minimum(t / STREAM_SECONDS, 1.0),
+        rsa_ms=8.0,
+        resp_hz=0.55,
+    )
     rr, _, _ = G.inject(rng, rr, 2.0, G.MIX_HELD)
     ticks = [max(1, int(round(float(x) * 1024.0 / 1000.0))) for x in rr]
     ms = f32_ms(ticks)
@@ -160,7 +178,7 @@ def build_stream():
     per_tick = [0] * n_ticks
     for a in arrival:
         per_tick[a] += 1
-    assert max(per_tick) <= 6, max(per_tick)       # RR_SLOTS per compute()
+    assert max(per_tick) <= 6, max(per_tick)  # RR_SLOTS per compute()
     gap_idx = next(i for i, a in enumerate(arrival) if a >= STREAM_GAP_TICK)
 
     q = F.Alpha1F32()
@@ -200,18 +218,21 @@ def build_stream():
 
 def spec_constants_test():
     """A (:test) comparing every engine constant with SPEC.md section 2."""
-    out = ["(:test)",
-           "function t_spec_constants(logger as Test.Logger) as Boolean {",
-           "    var t = new Tally();"]
+    out = [
+        "(:test)",
+        "function t_spec_constants(logger as Test.Logger) as Boolean {",
+        "    var t = new Tally();",
+    ]
     for name, (kind, val, hx) in specconst.constants().items():
         if kind == "int":
             out.append(f'    t.num("{name}", Alpha1Engine.{name}, {val});')
         else:
             out.append(f'    t.flt("{name}", Alpha1Engine.{name}, "{hx}");')
     for name, val in specconst.flags().items():
-        out.append(f'    t.num("{name}", Alpha1Engine.{name} ? 1 : 0, '
-                   f'{1 if val else 0});')
-    for n, _, hx, sxx, half in specconst.weights():
+        out.append(
+            f'    t.num("{name}", Alpha1Engine.{name} ? 1 : 0, {1 if val else 0});'
+        )
+    for n, _, hx, _sxx, _half in specconst.weights():
         out.append(f'    t.flt("W[{n}]", Alpha1Engine.W[{n - 4}], "{hx}");')
     out += ['    return t.report("spec_constants", logger);', "}", ""]
     return out
@@ -223,13 +244,12 @@ def ln_table():
     xs = []
     for e in range(-20, 21):
         for m in range(0, 1024, 61):
-            xs.append((1024 + m) / 1024.0 * 2.0 ** e)
+            xs.append((1024 + m) / 1024.0 * 2.0**e)
     for k in range(1, 9):
-        xs += [1.0 + k * 2.0 ** -23, 1.0 - k * 2.0 ** -24]
+        xs += [1.0 + k * 2.0**-23, 1.0 - k * 2.0**-24]
     xs += [1.0e-6, 0.2, 0.24, 5.0, 17.5, 4096.0, 1.0e5, 1.0e6, 1.0e7]
     px = [hex8(x) for x in xs]
-    py = [hex8(math.log(struct.unpack("<f", struct.pack("<f", x))[0]))
-          for x in xs]
+    py = [hex8(math.log(struct.unpack("<f", struct.pack("<f", x))[0])) for x in xs]
     return "".join(px), "".join(py)
 
 
@@ -241,16 +261,15 @@ def write(path, text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(ROOT, "tests-mc",
-                                                  "generated"))
-    ap.add_argument("--no-stream", action="store_true",
-                    help="skip the stream (it needs numpy)")
+    ap.add_argument("--out", default=os.path.join(ROOT, "tests-mc", "generated"))
+    ap.add_argument(
+        "--no-stream", action="store_true", help="skip the stream (it needs numpy)"
+    )
     args = ap.parse_args()
 
     files = sorted(glob.glob(os.path.join(DFA, "vectors", "*.json")))
     if len(files) != N_VECTORS:
-        sys.exit(f"expected {N_VECTORS} vectors in {DFA}/vectors, "
-                 f"found {len(files)}")
+        sys.exit(f"expected {N_VECTORS} vectors in {DFA}/vectors, found {len(files)}")
     jd = os.path.join(args.out, "resources", "jsondata")
     names = []
     for k, path in enumerate(files, 1):
@@ -262,50 +281,75 @@ def main():
         write(os.path.join(jd, "S01.json"), dumps(build_stream()))
         ids.append("S01")
 
-    xml = ['<resources>']
+    xml = ["<resources>"]
     for i in ids:
         xml.append(f'    <jsonData id="{i}" filename="jsondata/{i}.json"/>')
-    xml.append('</resources>')
-    write(os.path.join(args.out, "resources", "jsondata.xml"),
-          "\n".join(xml) + "\n")
+    xml.append("</resources>")
+    write(os.path.join(args.out, "resources", "jsondata.xml"), "\n".join(xml) + "\n")
 
-    mc = ["// GENERATED by scripts/gen_test_data.py. Do not edit, do not "
-          "commit.",
-          "import Toybox.Lang;", "import Toybox.Test;",
-          "import Toybox.WatchUi;", "", "module Vectors {",
-          "    const COUNT = %d;" % len(files), "    const NAMES = ["]
+    mc = [
+        "// GENERATED by scripts/gen_test_data.py. Do not edit, do not commit.",
+        "import Toybox.Lang;",
+        "import Toybox.Test;",
+        "import Toybox.WatchUi;",
+        "",
+        "module Vectors {",
+        f"    const COUNT = {len(files)};",
+        "    const NAMES = [",
+    ]
     mc += [f'        "{n}",' for n in names]
     mc[-1] = mc[-1].rstrip(",")
     lx, ly = ln_table()
-    mc += ["    ] as Array<String>;", "",
-           f'    const LN_X = "{lx}";', f'    const LN_Y = "{ly}";', "",
-           "    function load(i as Number) as Dictionary {"]
+    mc += [
+        "    ] as Array<String>;",
+        "",
+        f'    const LN_X = "{lx}";',
+        f'    const LN_Y = "{ly}";',
+        "",
+        "    function load(i as Number) as Dictionary {",
+    ]
     for k in range(len(files)):
-        mc += [f"        if (i == {k}) {{",
-               f"            return WatchUi.loadResource(Rez.JsonData.V{k + 1:02d})"
-               " as Dictionary;",
-               "        }"]
-    mc += ["        return WatchUi.loadResource(Rez.JsonData.V01) as "
-           "Dictionary;", "    }", ""]
+        mc += [
+            f"        if (i == {k}) {{",
+            f"            return WatchUi.loadResource(Rez.JsonData.V{k + 1:02d})"
+            " as Dictionary;",
+            "        }",
+        ]
+    mc += [
+        "        return WatchUi.loadResource(Rez.JsonData.V01) as Dictionary;",
+        "    }",
+        "",
+    ]
     if not args.no_stream:
-        mc += ["    function stream() as Dictionary {",
-               "        return WatchUi.loadResource(Rez.JsonData.S01) as "
-               "Dictionary;", "    }"]
+        mc += [
+            "    function stream() as Dictionary {",
+            "        return WatchUi.loadResource(Rez.JsonData.S01) as Dictionary;",
+            "    }",
+        ]
     mc += ["}", ""]
     mc += spec_constants_test()
     for k, n in enumerate(names):
-        mc += ["(:test)",
-               f"function t_vec_{n}(logger as Test.Logger) as Boolean {{",
-               f"    return Harness.runVector({k}, logger);", "}", ""]
+        mc += [
+            "(:test)",
+            f"function t_vec_{n}(logger as Test.Logger) as Boolean {{",
+            f"    return Harness.runVector({k}, logger);",
+            "}",
+            "",
+        ]
     if not args.no_stream:
-        mc += ["(:test)",
-               "function t_stream_10min(logger as Test.Logger) as Boolean {",
-               "    return Harness.runStream(Vectors.stream(), logger);",
-               "}", ""]
+        mc += [
+            "(:test)",
+            "function t_stream_10min(logger as Test.Logger) as Boolean {",
+            "    return Harness.runStream(Vectors.stream(), logger);",
+            "}",
+            "",
+        ]
     write(os.path.join(args.out, "source", "Vectors.mc"), "\n".join(mc))
-    print(f"wrote {len(files)} vectors"
-          + ("" if args.no_stream else " and the stream")
-          + f" to {os.path.relpath(args.out, ROOT)}")
+    print(
+        f"wrote {len(files)} vectors"
+        + ("" if args.no_stream else " and the stream")
+        + f" to {os.path.relpath(args.out, ROOT)}"
+    )
 
 
 if __name__ == "__main__":

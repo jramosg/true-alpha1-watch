@@ -20,8 +20,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 BG = (11, 22, 32)
 GRID = (52, 66, 80)
 # Polyline in unit square, y down: alpha1 falling as intensity rises.
-CURVE = [(0.14, 0.26), (0.30, 0.30), (0.46, 0.42), (0.60, 0.58),
-         (0.76, 0.70), (0.88, 0.80)]
+CURVE = [
+    (0.14, 0.26),
+    (0.30, 0.30),
+    (0.46, 0.42),
+    (0.60, 0.58),
+    (0.76, 0.70),
+    (0.88, 0.80),
+]
 GREEN, AMBER, RED = (46, 204, 113), (255, 176, 32), (231, 76, 60)
 
 
@@ -30,8 +36,11 @@ def lerp(a, b, t):
 
 
 def colour_at(x):
-    return lerp(GREEN, AMBER, x / 0.5) if x < 0.5 else lerp(
-        AMBER, RED, min(1.0, (x - 0.5) / 0.4))
+    return (
+        lerp(GREEN, AMBER, x / 0.5)
+        if x < 0.5
+        else lerp(AMBER, RED, min(1.0, (x - 0.5) / 0.4))
+    )
 
 
 def seg_dist(px, py, a, b):
@@ -75,19 +84,27 @@ def png(n):
         return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
     ihdr = struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
-            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
 
 
-DRAWABLES = ('<resources>\n    <drawables>\n        <bitmap id="LauncherIcon" '
-             'filename="launcher_icon.png"/>\n    </drawables>\n</resources>\n')
+DRAWABLES = (
+    '<resources>\n    <drawables>\n        <bitmap id="LauncherIcon" '
+    'filename="launcher_icon.png"/>\n    </drawables>\n</resources>\n'
+)
 
 
 def write(n, folder):
     d = os.path.join(ROOT, folder, "drawables")
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "launcher_icon.png"), "wb").write(png(n))
-    open(os.path.join(d, "drawables.xml"), "w").write(DRAWABLES)
+    with open(os.path.join(d, "launcher_icon.png"), "wb") as f:
+        f.write(png(n))
+    with open(os.path.join(d, "drawables.xml"), "w") as f:
+        f.write(DRAWABLES)
 
 
 if __name__ == "__main__":

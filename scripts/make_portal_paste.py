@@ -11,6 +11,7 @@ whats_new_en.txt and whats_new_es.txt. French is optional: when the folder
 also has description_fr.txt or whats_new_fr.txt, those fields are added.
 Images are shared and stay in store/.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -34,7 +35,9 @@ def names_for(version):
 
 def versions():
     """Version folders under store/, oldest first."""
-    found = [p.name for p in STORE.iterdir() if p.is_dir() and VERSION_DIR.match(p.name)]
+    found = [
+        p.name for p in STORE.iterdir() if p.is_dir() and VERSION_DIR.match(p.name)
+    ]
     return sorted(found, key=lambda v: tuple(int(n) for n in v.split(".")))
 
 
@@ -68,10 +71,9 @@ def build(version):
     has_fr_description = (folder / "description_fr.txt").is_file()
     has_fr_whats_new = (folder / "whats_new_fr.txt").is_file()
     if has_fr_description or has_fr_whats_new:
-        previous_has_fr = (
-            previous_folder is not None
-            and ((previous_folder / "description_fr.txt").is_file()
-                 or (previous_folder / "whats_new_fr.txt").is_file())
+        previous_has_fr = previous_folder is not None and (
+            (previous_folder / "description_fr.txt").is_file()
+            or (previous_folder / "whats_new_fr.txt").is_file()
         )
         if not previous_has_fr:
             sections.append(("APP NAME (French)", NAME_FR))
@@ -88,13 +90,17 @@ def build(version):
             if previous_folder and (previous_folder / filename).is_file()
             else None
         )
-        if (previous_description is None
-                or description.strip() != previous_description.strip()):
+        if (
+            previous_description is None
+            or description.strip() != previous_description.strip()
+        ):
             sections.append((f"DESCRIPTION ({locale})", description))
-    sections.extend([
-        ("WHAT'S NEW (English)", read("whats_new_en.txt")),
-        ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
-    ])
+    sections.extend(
+        [
+            ("WHAT'S NEW (English)", read("whats_new_en.txt")),
+            ("WHAT'S NEW (Spanish)", read("whats_new_es.txt")),
+        ]
+    )
     if has_fr_whats_new:
         sections.append(("WHAT'S NEW (French)", read("whats_new_fr.txt")))
     header = (

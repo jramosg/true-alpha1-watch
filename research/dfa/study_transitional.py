@@ -14,13 +14,13 @@ held-out seeds are evaluated once with the frozen rule.
 
 Writes results/transitional.txt.
 """
+
 import math
 
-import numpy as np
-
-from common import Out, fmt_table, pmap
 import dfa_ref as D
 import gen as G
+import numpy as np
+from common import Out, fmt_table, pmap
 
 KINDS = ("steady", "slow_ramp", "drift", "sprint", "intervals", "hill")
 QUIET = ("steady", "slow_ramp", "drift")
@@ -40,15 +40,14 @@ def profile(kind, rng):
     if kind == "steady":
         return lambda t: np.zeros_like(t)
     if kind == "slow_ramp":
-        s = rng.uniform(0.02, 0.12)                 # bpm/s
+        s = rng.uniform(0.02, 0.12)  # bpm/s
         return lambda t: s * t
     if kind == "drift":
         a, p = rng.uniform(1, 4), rng.uniform(60, 180)
         return lambda t: 0.02 * t + a * np.sin(2 * np.pi * t / p)
     if kind == "sprint":
         amp, t0 = rng.uniform(10, 50), rng.uniform(0, 300)
-        dur, ton, toff = (rng.uniform(10, 40), rng.uniform(5, 12),
-                          rng.uniform(20, 45))
+        dur, ton, toff = (rng.uniform(10, 40), rng.uniform(5, 12), rng.uniform(20, 45))
 
         def f(t):
             out = np.zeros_like(t)
@@ -58,10 +57,15 @@ def profile(kind, rng):
             post = t >= t0 + dur
             out[post] = pk * np.exp(-(t[post] - t0 - dur) / toff)
             return out
+
         return f
     if kind == "intervals":
-        amp, on_s, off_s, tau = (rng.uniform(15, 40), rng.uniform(20, 60),
-                                 rng.uniform(20, 90), rng.uniform(8, 15))
+        amp, on_s, off_s, tau = (
+            rng.uniform(15, 40),
+            rng.uniform(20, 60),
+            rng.uniform(20, 90),
+            rng.uniform(8, 15),
+        )
         per = on_s + off_s
 
         def f(t):
@@ -72,16 +76,17 @@ def profile(kind, rng):
             pk = amp * (1 - math.exp(-on_s / tau))
             out[~on] = pk * np.exp(-(ph[~on] - on_s) / tau)
             return out
+
         return f
     if kind == "hill":
-        amp, t0, per = (rng.uniform(8, 30), rng.uniform(0, 250),
-                        rng.uniform(60, 240))
+        amp, t0, per = (rng.uniform(8, 30), rng.uniform(0, 250), rng.uniform(60, 240))
 
         def f(t):
             out = np.zeros_like(t)
             m = (t >= t0) & (t <= t0 + per)
             out[m] = amp * 0.5 * (1 - np.cos(2 * np.pi * (t[m] - t0) / per))
             return out
+
         return f
     raise ValueError(kind)
 
@@ -114,7 +119,7 @@ def block_metrics(x, block_ms):
 def win(x):
     cs = np.cumsum(np.asarray(x, float)[::-1])
     n = int(np.searchsorted(cs, D.Gate.W_MS, side="right"))
-    return np.asarray(x, float)[len(x) - n:]
+    return np.asarray(x, float)[len(x) - n :]
 
 
 def trial(args):
@@ -131,15 +136,15 @@ def trial(args):
     # beat-aligned pairing: both series share the noise sequence by beat
     # index; the steady window uses exactly the beat indices of the
     # profile window, so dev measures the effect of the HR change only.
-    fx = G.make_rr(np.random.default_rng(s2), dur, hr0, a, sd, f, rsa,
-                   resp, full=True)
-    fs = G.make_rr(np.random.default_rng(s2), dur, hr0, a, sd, "steady",
-                   rsa, resp, full=True)
+    fx = G.make_rr(np.random.default_rng(s2), dur, hr0, a, sd, f, rsa, resp, full=True)
+    fs = G.make_rr(
+        np.random.default_rng(s2), dur, hr0, a, sd, "steady", rsa, resp, full=True
+    )
     lx = int(np.searchsorted(np.cumsum(fx), dur * 1000.0)) + 1
     rr_x = fx[:lx]
     nx = len(win(rr_x))
-    ax = D.dfa_alpha1(rr_x[lx - nx:], sp_lambda=500)
-    as_ = D.dfa_alpha1(fs[lx - nx:lx], sp_lambda=500)
+    ax = D.dfa_alpha1(rr_x[lx - nx :], sp_lambda=500)
+    as_ = D.dfa_alpha1(fs[lx - nx : lx], sp_lambda=500)
     raw = rr_x
     if rate:
         raw, _, _ = G.inject(rp, rr_x, rate, G.MIX_HELD)
@@ -151,39 +156,54 @@ def trial(args):
 
 
 def run_set(seed0, rate=0):
-    jobs = [(seed0 + 1000 * k + i, kind, rate)
-            for k, kind in enumerate(KINDS) for i in range(N_PER_KIND)]
+    jobs = [
+        (seed0 + 1000 * k + i, kind, rate)
+        for k, kind in enumerate(KINDS)
+        for i in range(N_PER_KIND)
+    ]
     return pmap(trial, jobs)
 
 
 def score(res, block, metric, thr):
     idx = 0 if metric == "abs" else 1
     flag = [r["met"][block][idx] >= thr for r in res]
-    pos = [f for f, r in zip(flag, res) if abs(r["dev"]) > AFFECTED]
-    quiet = [f for f, r in zip(flag, res) if r["kind"] in QUIET]
+    pos = [f for f, r in zip(flag, res, strict=True) if abs(r["dev"]) > AFFECTED]
+    quiet = [f for f, r in zip(flag, res, strict=True) if r["kind"] in QUIET]
     sens = 100.0 * sum(pos) / max(1, len(pos))
     ff = 100.0 * sum(quiet) / max(1, len(quiet))
     return sens, ff, len(pos), flag
 
 
 def describe(out, res, label):
-    out(f"### {label}: affected windows (|alpha_profile - alpha_steady| > "
-        f"{AFFECTED}) per profile")
+    out(
+        f"### {label}: affected windows (|alpha_profile - alpha_steady| > "
+        f"{AFFECTED}) per profile"
+    )
     tab = []
     for kind in KINDS:
         sel = [r for r in res if r["kind"] == kind]
         d = np.array([r["dev"] for r in sel])
-        tab.append([kind, len(sel), f"{100.0 * np.mean(np.abs(d) > AFFECTED):.1f}",
-                    f"{d.mean():+.3f}", f"{np.percentile(np.abs(d), 95):.3f}"])
-    for line in fmt_table(["profile", "windows", "% affected", "mean dev",
-                           "P95 |dev|"], tab):
+        tab.append(
+            [
+                kind,
+                len(sel),
+                f"{100.0 * np.mean(np.abs(d) > AFFECTED):.1f}",
+                f"{d.mean():+.3f}",
+                f"{np.percentile(np.abs(d), 95):.3f}",
+            ]
+        )
+    for line in fmt_table(
+        ["profile", "windows", "% affected", "mean dev", "P95 |dev|"], tab
+    ):
         out(line)
     out("")
 
 
 def tune(out, res):
-    out("### Development grid (block length x metric x threshold); best "
-        "per (block, metric) that meets FF <= 5 %, maximising sensitivity")
+    out(
+        "### Development grid (block length x metric x threshold); best "
+        "per (block, metric) that meets FF <= 5 %, maximising sensitivity"
+    )
     tab = []
     best = None
     for b in BLOCKS_MS:
@@ -195,31 +215,39 @@ def tune(out, res):
             ok = [c for c in cand if c[2] <= TARGET_FF]
             pick = max(ok, key=lambda c: (c[1], c[0])) if ok else None
             if pick:
-                tab.append([f"{b / 1000:.0f} s", metric, pick[0],
-                            f"{pick[1]:.1f}", f"{pick[2]:.1f}"])
+                tab.append(
+                    [
+                        f"{b / 1000:.0f} s",
+                        metric,
+                        pick[0],
+                        f"{pick[1]:.1f}",
+                        f"{pick[2]:.1f}",
+                    ]
+                )
                 key = (pick[1], -b, metric == "abs")
                 if best is None or key > best[0]:
                     best = (key, b, metric, pick[0], pick[1], pick[2])
-    for line in fmt_table(["block", "metric", "threshold", "sensitivity %",
-                           "false flags % (quiet)"], tab):
+    for line in fmt_table(
+        ["block", "metric", "threshold", "sensitivity %", "false flags % (quiet)"], tab
+    ):
         out(line)
     out("")
     _, b, metric, thr, sens, ff = best
-    out(f"chosen on dev: block {b / 1000:.0f} s, metric {metric}, threshold "
+    out(
+        f"chosen on dev: block {b / 1000:.0f} s, metric {metric}, threshold "
         f"{thr}: sensitivity {sens:.1f} % (target >= {TARGET_SENS}), false "
-        f"flags {ff:.1f} % (target <= {TARGET_FF})")
+        f"flags {ff:.1f} % (target <= {TARGET_FF})"
+    )
     met = "MET" if sens >= TARGET_SENS and ff <= TARGET_FF else "NOT MET"
     out(f"dev targets: {met}")
     out("")
-    out("### Sensitivity / false-flag trade-off of the chosen block and "
-        "metric (dev)")
+    out("### Sensitivity / false-flag trade-off of the chosen block and metric (dev)")
     grid = ABS_GRID if metric == "abs" else REL_GRID
     tab = []
     for t in grid:
         sens, ff, _, _ = score(res, b, metric, t)
         tab.append([t, f"{sens:.1f}", f"{ff:.1f}"])
-    for line in fmt_table(["threshold", "sensitivity %", "false flags %"],
-                          tab):
+    for line in fmt_table(["threshold", "sensitivity %", "false flags %"], tab):
         out(line)
     out("")
     return b, metric, thr
@@ -228,30 +256,51 @@ def tune(out, res):
 def evaluate(out, res, rule, label):
     b, metric, thr = rule
     sens, ff, npos, flag = score(res, b, metric, thr)
-    out(f"### {label}: frozen rule (block {b / 1000:.0f} s, {metric} >= "
-        f"{thr})")
-    sr = [f for f, r in zip(flag, res) if r["kind"] in ("steady",
-                                                         "slow_ramp")]
-    out(f"affected windows: {npos}; sensitivity {sens:.1f} %; false flags "
+    out(f"### {label}: frozen rule (block {b / 1000:.0f} s, {metric} >= {thr})")
+    sr = [
+        f
+        for f, r in zip(flag, res, strict=True)
+        if r["kind"] in ("steady", "slow_ramp")
+    ]
+    out(
+        f"affected windows: {npos}; sensitivity {sens:.1f} %; false flags "
         f"on quiet profiles (steady+slow_ramp+drift) {ff:.1f} %; on "
-        f"steady+slow_ramp only {100.0 * sum(sr) / len(sr):.1f} %")
+        f"steady+slow_ramp only {100.0 * sum(sr) / len(sr):.1f} %"
+    )
     tab = []
     for kind in KINDS + ("all",):
-        sel = [(f, r) for f, r in zip(flag, res)
-               if kind == "all" or r["kind"] == kind]
+        sel = [
+            (f, r)
+            for f, r in zip(flag, res, strict=True)
+            if kind == "all" or r["kind"] == kind
+        ]
         fl = [r["dev"] for f, r in sel if f]
         un = [r["dev"] for f, r in sel if not f]
-        tab.append([kind, len(sel),
-                    f"{100.0 * len(fl) / len(sel):.1f}",
-                    f"{np.mean(fl):+.3f}" if fl else "-",
-                    f"{math.sqrt(np.mean(np.square(fl))):.3f}" if fl else "-",
-                    f"{np.mean(un):+.3f}" if un else "-",
-                    f"{math.sqrt(np.mean(np.square(un))):.3f}" if un else "-",
-                    f"{100.0 * np.mean(np.abs(un) > AFFECTED):.1f}"
-                    if un else "-"])
-    for line in fmt_table(["profile", "windows", "% flagged",
-                           "bias flagged", "RMSE flagged", "bias unflagged",
-                           "RMSE unflagged", "% unflagged affected"], tab):
+        tab.append(
+            [
+                kind,
+                len(sel),
+                f"{100.0 * len(fl) / len(sel):.1f}",
+                f"{np.mean(fl):+.3f}" if fl else "-",
+                f"{math.sqrt(np.mean(np.square(fl))):.3f}" if fl else "-",
+                f"{np.mean(un):+.3f}" if un else "-",
+                f"{math.sqrt(np.mean(np.square(un))):.3f}" if un else "-",
+                f"{100.0 * np.mean(np.abs(un) > AFFECTED):.1f}" if un else "-",
+            ]
+        )
+    for line in fmt_table(
+        [
+            "profile",
+            "windows",
+            "% flagged",
+            "bias flagged",
+            "RMSE flagged",
+            "bias unflagged",
+            "RMSE unflagged",
+            "% unflagged affected",
+        ],
+        tab,
+    ):
         out(line)
     out("")
     return sens, ff
@@ -260,16 +309,20 @@ def evaluate(out, res, rule, label):
 def main():
     out = Out("transitional")
     out("# Transitional marker study")
-    out(f"targets (stated before the runs): sensitivity >= {TARGET_SENS} % "
+    out(
+        f"targets (stated before the runs): sensitivity >= {TARGET_SENS} % "
         f"of windows with |dev| > {AFFECTED}; false flags <= {TARGET_FF} % "
-        "on steady / slow-ramp / drift windows")
+        "on steady / slow-ramp / drift windows"
+    )
     out("")
     dev = run_set(DEV_SEED0)
     describe(out, dev, "DEV")
     rule = tune(out, dev)
     frozen = (D.Gate.TRANS_BLOCK_MS, "rel", D.Gate.TRANS_REL)
-    out(f"frozen in dfa_ref.Gate: TRANS_BLOCK_MS={D.Gate.TRANS_BLOCK_MS}, "
-        f"TRANS_REL={D.Gate.TRANS_REL}")
+    out(
+        f"frozen in dfa_ref.Gate: TRANS_BLOCK_MS={D.Gate.TRANS_BLOCK_MS}, "
+        f"TRANS_REL={D.Gate.TRANS_REL}"
+    )
     if tuple(rule) != frozen:
         out(f"NOTE: dev choice {rule} differs from the frozen constants")
     out("")
@@ -278,8 +331,12 @@ def main():
     describe(out, held, "HELD-OUT")
     evaluate(out, held, frozen, "HELD-OUT (0 % artifacts)")
     held2 = run_set(HELD_SEED0 + 500_000, rate=2)
-    evaluate(out, held2, frozen, "HELD-OUT with 2 % artifacts (marker on "
-             "the corrected stream)")
+    evaluate(
+        out,
+        held2,
+        frozen,
+        "HELD-OUT with 2 % artifacts (marker on the corrected stream)",
+    )
     out.save()
 
 
