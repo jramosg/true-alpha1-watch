@@ -1,0 +1,137 @@
+<resources>
+    <strings>
+        <string id="AppName">TrueAlpha1</string>
+
+        <!-- Field display -->
+        <string id="LabelHr">FC</string>
+        <string id="LabelArtifacts">Art</string>
+        <string id="LabelBattery">Batt</string>
+        <string id="LabelLap">Tour</string>
+        <string id="ZoneAerobic">AER</string>
+        <string id="ZoneTransition">TRN</string>
+        <string id="ZoneAnaerobic">ANA</string>
+        <string id="StatusSearching">Recherche</string>
+        <string id="StatusNoRr">Pas de RR</string>
+        <string id="StatusWarmup">Échauff.</string>
+        <string id="StatusSignal">Sans signal</string>
+        <string id="StatusArtifacts">Artefacts</string>
+        <string id="StatusEctopic">Paires RR</string>
+        <string id="StatusGap">Coupure</string>
+        <string id="StatusLowHr">RR insuff.</string>
+        <string id="StatusFlat">Vérif. ceinture</string>
+        <string id="StatusBleErr">Erreur BLE</string>
+        <string id="StatusBlePair">Échec appairage</string>
+        <string id="StatusBleConnect">Non connecté</string>
+        <string id="StatusBleService">Erreur ceinture</string>
+        <string id="StatusBleDrop">Ceinture perdue</string>
+        <string id="StatusBleFilter">Autre ceinture</string>
+        <string id="UnitBpm">bpm</string>
+        <string id="UnitPct">%</string>
+        <string id="UnitAlpha1">alpha1</string>
+        <string id="UnitFlag">flag</string>
+        <string id="UnitTicks">1/1024 s</string>
+        <string id="UnitSec">s</string>
+        <string id="UnitPaceKm">/km</string>
+        <string id="UnitPaceMi">/mi</string>
+        <string id="UnitKmh">km/h</string>
+        <string id="UnitMph">mph</string>
+        <string id="UnitWatt">W</string>
+        <string id="LabelCadence">RPM</string>
+        <string id="LabelAlpha1Short">A1</string>
+        <string id="LabelReadiness">PRÉP</string>
+        <string id="StatusRdyCal">CAL</string>
+        <string id="AlertRdyTitle">PRÉPARATION</string>
+        <string id="AlertRdyPrime">OPTIMAL - GO</string>
+        <string id="AlertRdyReady">PRÊT - OK</string>
+        <string id="AlertRdyCaution">PLAFOND - VT1</string>
+        <string id="AlertRdyRecover">RÉCUPÉRER - Z1</string>
+        <string id="AlertRdyCalDesc">CALIBRAGE</string>
+        <string id="UnitScore">pts</string>
+
+        <!-- FIT developer fields -->
+        <string id="FitAlpha1Label">DFA alpha1</string>
+        <string id="FitArtifactLabel">Artefacts RR</string>
+        <string id="FitRrFlagLabel">Indicateurs RR</string>
+        <string id="FitRrTicksLabel">Ticks RR</string>
+        <string id="FitAlpha1AvgLabel">DFA alpha1 moyen</string>
+        <string id="FitBelowVt1Label">Temps sous VT1</string>
+        <string id="FitBelowVt2Label">Temps sous VT2</string>
+        <string id="FitValidPctLabel">Alpha1 valide</string>
+        <string id="FitTransitionalLabel">Variation FC dans la fenêtre</string>
+        <string id="FitLapAlpha1AvgLabel">DFA alpha1 du tour</string>
+        <string id="FitLapAlpha1EndLabel">Alpha1 fin de tour</string>
+        <string id="FitWarmupA1Label">Alpha1 échauffement</string>
+        <string id="FitWarmupRdyLabel">Préparation échauffement</string>
+
+        <!-- Settings groups -->
+        <string id="GroupSensor">Capteur et ceinture</string>
+        <string id="GroupDisplay">Affichage et métriques</string>
+        <string id="GroupThresholds">Seuils et alertes</string>
+        <string id="GroupReadiness">Préparation à l'échauffement</string>
+        <string id="GroupFit">FIT avancé</string>
+
+        <!-- Settings -->
+        <string id="SetSensorMode">Capteur</string>
+        <string id="SetModeAuto">Auto (ANT+ ou BLE)</string>
+        <string id="SetModeAnt">ANT+ uniquement</string>
+        <string id="SetModeBle">BLE uniquement</string>
+        <string id="SetAntSelect">Ceinture ANT+</string>
+        <string id="SetAntAny">N'importe laquelle (la première)</string>
+        <string id="SetAntLast">La dernière utilisée</string>
+        <string id="SetAntFixed">ID d'appareil fixe</string>
+        <string id="SetAntId">ID ANT+ (pour ID d'appareil fixe)</string>
+        <string id="SetBleSelect">Ceinture BLE</string>
+        <string id="SetBleClosest">La plus proche</string>
+        <string id="SetBleLast">La dernière utilisée</string>
+        <string id="SetVt1">Seuil VT1 (alpha1)</string>
+        <string id="SetVt2">Seuil VT2 (alpha1)</string>
+        <string id="SetPaceMode">Métrique en course</string>
+        <string id="SetShowPace">Allure</string>
+        <string id="SetShowSpeed">Vitesse</string>
+        <string id="SetShowLapPace">Allure moyenne du tour</string>
+        <string id="SetHrSource">Source de fréquence cardiaque</string>
+        <string id="SetHrStrap">Ceinture (appareil si aucune ceinture)</string>
+        <string id="SetHrWatch">Appareil (montre ou compteur vélo)</string>
+        <string id="SetAlertMode">Alertes de zone (vibration / son)</string>
+        <string id="SetAlertOff">Désactivées</string>
+        <string id="SetAlertVt1">Sous VT1</string>
+        <string id="SetAlertVt1Vt2">Sous VT1 et VT2</string>
+        <string id="SetWriteRr">Écrire les RR bruts dans le FIT</string>
+        <string id="SetFitInvalid">Valeur FIT sans alpha1</string>
+        <string id="SetFitInvalidAudit">Audit : -1.0</string>
+        <string id="SetFitInvalidCompat">Compatible : valeur FIT invalide (recommandé)</string>
+
+        <!-- Settings: bike set (Edge, or a bike profile on a watch) -->
+        <string id="SetMetricsMode">À côté d'alpha1</string>
+        <string id="SetMetricsAuto">Auto (selon le profil d'activité)</string>
+        <string id="SetMetricsRun">Allure / vitesse</string>
+        <string id="SetMetricsBike">Vélo : puissance, puissance du tour, alpha1 du tour</string>
+        <string id="SetPowerAvg">Moyenne de puissance</string>
+        <string id="SetSec1">Aucune (instantanée)</string>
+        <string id="SetSec3">3 s</string>
+        <string id="SetSec5">5 s</string>
+        <string id="SetSec10">10 s</string>
+        <string id="SetSec30">30 s</string>
+        <string id="SetAlphaAvgMin">Alpha1 glissant : dernières minutes (1 à 10)</string>
+        <string id="SetReadinessMode">Préparation à l'échauffement</string>
+        <string id="SetReadinessOff">Désactivée</string>
+        <string id="SetReadinessAuto">Auto (ligne de base sur la montre)</string>
+        <string id="SetReadinessLab">Base Lab · truelabs.jonramos.dev/alpha1/</string>
+        <string id="SetWarmupBaseA1">Alpha1 du Lab</string>
+        <string id="SetWarmupBaseHr">FC du Lab (bpm)</string>
+        <string id="SetWarmupBaseSd">Écart-type du Lab (0 = 0,08)</string>
+        <string id="SetHrVt1Cap">Plafond HRVT1 (bpm)</string>
+        <string id="SetArtMaxPct">Artefacts max. d'alpha1 en direct (%)</string>
+
+        <!-- Setting prompts -->
+        <string id="PromptAntSelect">S'applique quand Capteur est sur Auto ou ANT+ uniquement.</string>
+        <string id="PromptAntId">S'applique quand Ceinture ANT+ est sur ID d'appareil fixe.</string>
+        <string id="PromptBleSelect">S'applique quand Capteur est sur Auto ou BLE uniquement.</string>
+        <string id="PromptPowerAvg">S'applique en mode vélo (Edge ou profil vélo).</string>
+        <string id="PromptAlphaAvgMin">S'applique en mode vélo (Edge ou profil vélo).</string>
+        <string id="PromptWarmupBaseA1">S'applique uniquement quand Préparation à l'échauffement est sur Base Lab.</string>
+        <string id="PromptWarmupBaseHr">S'applique uniquement quand Préparation à l'échauffement est sur Base Lab.</string>
+        <string id="PromptWarmupBaseSd">S'applique uniquement quand Préparation à l'échauffement est sur Base Lab (0 utilise 0,08).</string>
+        <string id="PromptArtMaxPct">Par défaut 3. Augmentez ce seuil pour afficher alpha1 plus souvent. La valeur est moins fiable.</string>
+    </strings>
+</resources>
