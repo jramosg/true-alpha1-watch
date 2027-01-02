@@ -148,7 +148,7 @@ the bike set), power averaging (1 to 30 s), the minutes of the rolling alpha1,
 pace / speed / lap average pace, heart-rate source (strap falling back to the
 device, or the device), haptic zone alerts, whether to write raw RR to the
 FIT, and the FIT value for "no alpha1" (the FIT invalid value by default, or
-`-1.0` for audit). English and Spanish.
+`-1.0` for audit). English, Spanish, and French.
 
 ### Installing on an Edge
 
