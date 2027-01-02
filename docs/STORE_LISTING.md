@@ -1,6 +1,6 @@
-# TrueAlpha1 Garmin Connect IQ store listing (EN / ES)
+# TrueAlpha1 Garmin Connect IQ store listing (EN / ES / FR)
 
-> This file documents the **1.3.1** listing and stays aligned with `store/1.3.1/PASTE_IN_PORTAL.txt`. Historical versions remain under `store/<version>/` (`store/1.0.0/` through `store/1.3.1/`).
+> This file documents the **1.4.0** listing and stays aligned with `store/1.4.0/PASTE_IN_PORTAL.txt`. Historical versions remain under `store/<version>/` (`store/1.0.0/` through `store/1.4.0/`).
 
 Ready-to-paste copy for the Garmin Connect IQ Developer Portal (plain text, no angle brackets, ≤ 4000 characters per description field). Every statement below is limited to what the repository evidence supports (see [VALIDATION.md](VALIDATION.md), [../research/dfa/REPORT.md](../research/dfa/REPORT.md) and the ongoing real-world experiments in [REAL_WORLD_VALIDATION.md](REAL_WORLD_VALIDATION.md)). The listing describes TrueAlpha1's own design and test status; it makes no claim about other apps.
 
@@ -64,12 +64,12 @@ BETA STATUS AND REQUIREMENTS
 • Requires a chest strap sending RR intervals (Polar H10/H9, Garmin HRM-Pro); wrist optical HR cannot be used. Unpair BLE on the watch or use ANT+. Allow ~2 minutes warm-up. Tuned for 100-195 bpm.
 ```
 
-### What's new in v1.3.1 (copy-paste, 175 chars)
+### What's new in v1.4.0 (copy-paste, 124 chars)
 
 ```text
-Version 1.3.1
+Version 1.4.0
 
-• "RR pairs" tells you when frequent short and long beat interval pairs hide live DFA α1 in a window without gaps. The live artifact limit still defaults to 3%.
+• Added French language support across the data field, readiness alerts, FIT labels, and Connect IQ settings.
 ```
 
 ---
@@ -119,10 +119,65 @@ ESTADO BETA Y REQUISITOS
 • Requiere banda pectoral con intervalos RR (Polar H10/H9, Garmin HRM-Pro); la FC óptica de muñeca no sirve. Desempareja BLE en el reloj o usa ANT+. Calentamiento ~2 min. Ajustado para 100-195 lpm.
 ```
 
-### Novedades de la v1.3.1 (copiar y pegar, 191 caracteres)
+### Novedades de la v1.4.0 (copiar y pegar, 130 caracteres)
 
 ```text
-Versión 1.3.1
+Versión 1.4.0
 
-• "Pares RR" indica que los pares frecuentes de intervalos cortos y largos ocultan el DFA α1 en vivo en un tramo sin cortes. El límite de artefactos sigue en el 3% por defecto.
+• Añadido soporte en francés para el campo de datos, alertas de preparación, etiquetas FIT y ajustes de Connect IQ.
+```
+
+---
+
+## 3. Fiche en français (Connect IQ Store)
+
+### Nom (34 caractères)
+`TrueAlpha1 : DFA α1, VFC et Zone 2`
+
+### Description courte (≤ 120 caractères)
+`DFA α1, VFC et Préparation en direct pour Garmin Edge et montres : Zone 2, VT1/VT2, vélo et RR bruts en FIT.`
+
+### Description complète (copier-coller, 3602 caractères, texte brut, sans chevrons)
+
+```text
+Champ de données DFA α1 et VFC (HRV) en direct pour courir et rouler sur Garmin (bêta). Suivez votre Zone 2 et vos seuils aérobies (VT1/VT2) en temps réel avec une ceinture cardio.
+
+QU'EST-CE QUE DFA α1 ?
+DFA α1 résume votre variabilité cardiaque (VFC/HRV) en un score d'effort pendant la séance. Les valeurs hautes (0,75 ou plus) correspondent souvent à la Zone 2. Entre 0,50 et 0,75, l'effort est modéré ; sous 0,50, il est intense. Chaque athlète a ses propres seuils. Utilisez 0,75 et 0,50 comme repères réglables.
+
+PRÉPARATION À L'ÉCHAUFFEMENT (Auto / Lab / Désactivée)
+• Analyse des fenêtres propres d'α1 entre 3 et 12 min, verrouille après 6 lectures valides et affiche une alerte Garmin (OPTIMAL, PRÊT, PLAFOND, RÉCUPÉRER ou CAL) plus un score FIT (5-96).
+• Bases séparées sur montre pour la course et le vélo, ou import depuis le Lab web.
+• Protégé contre les séances coupées en deux (délai de 6 h), les pentes raides en course (plus de 6%), l'altitude (acclimatation après 12 séances) et l'altitude virtuelle en intérieur.
+
+TABLEAU DE BORD VÉLO (Garmin Edge et profils vélo)
+• Vue 1 champ à 8 cellules (4×2) avec courbe de 10 min (échelle jusqu'à 1,85), et vue 2 champs à 6 cellules (3×2).
+• Affiche α1 en direct, puissance (1, 3, 5, 10 ou 30 s, 3 s par défaut), FC, puissance du tour, α1 du tour (120 s ignorées), α1 glissant (1-10 min), artefacts % et cadence (ou batterie % à la connexion / 20% ou moins).
+
+LECTURES PROPRES ET HONNÊTES
+• Smoothness Priors (λ = 500) en 10 phases légères ; équivalence avec Kubios non vérifiée.
+• Filtre causal. Artefacts max. d'alpha1 en direct (%) est à 3 par défaut. Montez ce seuil dans Seuils et alertes pour afficher alpha1 plus souvent, au risque de valeurs plus bruitées. Au-delà de cette limite ou sans signal, α1 affiche "--" et la raison (Échauff., Coupure, Sans signal, Paires RR, Artefacts, RR insuff., Vérif. ceinture) tandis que la puissance reste visible. Préparation à l'échauffement ne change pas.
+• Marque les hausses brusques de FC par "~" (elles gonflent α1 environ 2 min). Avertit sans corriger.
+• Flèche de tendance et alertes de zone optionnelles (vibration sur montre, son sur Edge) après 3 lectures stables. Le signal de Préparation reste actif même avec les alertes de zone désactivées.
+• Double radio ANT+ et BLE avec sélection automatique.
+• 12 champs FIT : α1, artefacts, transition, rr_ticks[6] et rr_flag[6], séance (avec warmup_readiness) et tours propres. Les RR bruts exigent Enregistrement = Chaque seconde (Intelligent perd des battements). Pauses et autopause sont marquées GAP.
+
+LAB WEB GRATUIT ET INSCRIPTION (TRUE LABS)
+• Créez un compte gratuit et importez vos FIT : https://truelabs.jonramos.dev/alpha1/fr/
+• Copiez votre base personnelle (préparation, HRVT1/HRVT2, dérive, NP, tours) dans les réglages Connect IQ.
+• App compagnon VFC matinale (TrueHRV) : https://truelabs.jonramos.dev/fr/app/
+• Présentation TrueHRV : https://truelabs.jonramos.dev/fr/
+
+STATUT BÊTA ET PRÉREQUIS
+• Fait : bit à bit avec notre référence float32 sur 28 vecteurs, un flux de 10 min et le segment 2 d'une sortie réelle sur Edge 540 (3×10' SST avec capteur Favero, 6 903 battements) ; 64 tests en simulateur.
+• À faire : coexistence ANT+ dans nos FIT avec le couplage BLE natif sur Edge (un testeur a rapporté ANT+ fixe stable avec BLE natif) ; comparaison avec ECG ou Kubios. Outil expérimental, non médical.
+• Exige une ceinture cardio avec intervalles RR (Polar H10/H9, Garmin HRM-Pro) ; la FC optique au poignet ne suffit pas. Dissociez la ceinture en BLE sur la montre ou utilisez ANT+. Échauffement ~2 min. Réglé pour 100-195 bpm.
+```
+
+### Nouveautés de la v1.4.0 (copier-coller, 155 caractères)
+
+```text
+Version 1.4.0
+
+• Ajout de la prise en charge du français pour le champ de données, les alertes de préparation, les libellés FIT et les réglages Connect IQ.
 ```

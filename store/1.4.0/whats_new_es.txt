@@ -1,0 +1,3 @@
+Versión 1.4.0
+
+• Añadido soporte en francés para el campo de datos, alertas de preparación, etiquetas FIT y ajustes de Connect IQ.
