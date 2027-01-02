@@ -137,7 +137,7 @@ an RR interval first and stopping the other), `ANT+ only`, or `BLE only`.
 3. On the watch, add the field to a data screen of your Run activity:
    *Settings > Activities & Apps > Run > Data Screens*, add/edit a field, and
    choose *Connect IQ > TrueAlpha1*.
-4. **Before your first run:** allow ~2 minutes of running for the initial
+4. **Before your first run.** Allow ~2 minutes of running for the initial
    `Warm-up` window to fill before expecting a live alpha1 number. If using
    BLE, ensure the chest strap is not already claimed via BLE by the watch or
    your phone.
