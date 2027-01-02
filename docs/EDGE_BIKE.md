@@ -16,21 +16,21 @@ operation alongside native BLE Edge pairing).
 With *Next to alpha1* on `Auto`, a cycling or e-bike activity profile replaces
 running pace with the cycling cockpit:
 
-1. **8 equal-size cells (4 rows x 2 columns, 78% of height in 1-Field mode)**:
-   compact single-line labels (20% of cell height, floored at `FONT_XTINY`) and
+1. **8 equal-size cells (4 rows x 2 columns, 78% of height in 1-Field mode).**
+   Compact single-line labels (20% of cell height, floored at `FONT_XTINY`) and
    large `FONT_NUMBER_*` digits in every cell, ordered by column:
-   - **Row 0**: live `A1 AER` (zone color, trend arrow, or countdown reason like
+   - **Row 0.** Live `A1 AER` (zone color, trend arrow, or countdown reason like
      `Warm-up 75s`) | **Power** (`W 3s`, configurable 1 / 3 / 5 / 10 / 30 s),
      or **HR** when no power meter has been seen (`!hasPower`)
-   - **Row 1**: **Heart rate** (`HR`, directly under `alpha1`) | **Lap power**
+   - **Row 1.** **Heart rate** (`HR`, directly under `alpha1`) | **Lap power**
      (`Lap W`, directly under `W 3s`), or **Speed** (`km/h`/`mph`) | **Lap
      speed** (`Lap km/h`/`Lap mph`) when riding without a power meter
-   - **Row 2**: **Lap alpha1** (`Lap A1`, discarding the first 120 s with a
+   - **Row 2.** **Lap alpha1** (`Lap A1`, discarding the first 120 s with a
      live settle countdown like `45s`) | **Rolling alpha1** (`A1 3m`, last 1 to
      10 min, default 3; needs 3 evaluations)
-   - **Row 3**: **Artifacts** (`Art %`, amber >= 1.5%, red >= 3%) |
+   - **Row 3.** **Artifacts** (`Art %`, amber >= 1.5%, red >= 3%) |
      **Cadence** (`RPM`, yielding to `Batt %` on connect or in red when `<= 20%`)
-2. **Dynamic 10-minute sparkline (22% of height in 1-Field mode)**: auto-expands
+2. **Dynamic 10-minute sparkline (22% of height in 1-Field mode).** Auto-expands
    its upper bound up to `1.85` when `alpha1` exceeds `1.25` (so aerobic rides
    at ~1.5 never clip), renders `VT1` / `VT2` lines with padding, and marks the
    current sample with a colored live dot.
@@ -73,10 +73,10 @@ since 1.1.0:
 
 ## First real Edge 540 ride (2026-12-10, 3 x 10' SST)
 
-- **Device**: Garmin Edge 540 (firmware 31.76) + Favero Assioma power meter
+- **Device.** Garmin Edge 540 (firmware 31.76) + Favero Assioma power meter
   (FTP 251 W), 50 min indoor (`3001` records, `6 903` beats, `0.23 %`
   artifacts).
-- **Verified**:
+- **Verified.**
   - Live `alpha1` on segment 2 matched `research/dfa/dfa_f32.py` bit-for-bit
     at the expected pipeline lag across `121/199` transitions (remaining diffs
     only from 1 Hz versus beat-synchronous alignment).
@@ -90,7 +90,7 @@ since 1.1.0:
     1040, `82 px` on 1050) and dynamic sparkline scaling (`yMax` up to `1.85`
     so `alpha1 ~ 1.57` stays inside the plot). The redesigned cockpit was then
     tested on the Edge 540.
-- **Still open**:
+- **Still open.**
   - Native Edge `heart_rate` was absent in this file (`hr=0`), so ANT+
     coexistence while the Edge itself holds the strap still needs an explicit
     test; a 19 s mid-ride field outage (`t=865..883 s`) occurred once (prompting

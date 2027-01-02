@@ -4,7 +4,7 @@
 
 Ready-to-paste copy for the Garmin Connect IQ Developer Portal (plain text, no angle brackets, ≤ 4000 characters per description field). Every statement below is limited to what the repository evidence supports (see [VALIDATION.md](VALIDATION.md), [../research/dfa/REPORT.md](../research/dfa/REPORT.md) and the ongoing real-world experiments in [REAL_WORLD_VALIDATION.md](REAL_WORLD_VALIDATION.md)). The listing describes TrueAlpha1's own design and test status; it makes no claim about other apps.
 
-**Claims policy (until full ECG/Kubios real-world validation is done):**
+Claims policy (until full ECG/Kubios real-world validation is done):
 
 | Do not write | Write instead |
 |---|---|
