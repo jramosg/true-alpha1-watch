@@ -349,6 +349,10 @@ class WarmupReadiness {
             && _labBaseA1 >= 0.30f && _labBaseHr >= 90;
     }
 
+    public function isLabConfigInvalid() as Boolean {
+        return _mode == ReadinessMode.LAB && !useLabBaseline();
+    }
+
     private function recomputeScore() as Void {
         if (useLabBaseline()) {
             _calibrating = false;
@@ -357,6 +361,11 @@ class WarmupReadiness {
             var adj = _warmupA1 - HR_SLOPE * (_warmupHr - _labBaseHr.toFloat());
             var zLab = (adj - _labBaseA1) / labSd;
             _score = zToScore(zLab);
+            return;
+        }
+        if (isLabConfigInvalid()) {
+            _calibrating = false;
+            _score = Limits.FIT_NONE;
             return;
         }
         if (_baseCount < MIN_BASE_SESSIONS || _baseA1 <= 0.0f) {
@@ -385,7 +394,8 @@ class WarmupReadiness {
     // Persist on-device EWMA baseline and split-session timestamp once.
     public function commitBaseline() as Void {
         if (_persisted || !_locked || _suppressed
-                || _mode == ReadinessMode.OFF) {
+                || _mode == ReadinessMode.OFF
+                || isLabConfigInvalid()) {
             return;
         }
         _persisted = true;
@@ -478,9 +488,13 @@ class WarmupReadiness {
     }
 
     public function formatBadge(prefix as String,
-                                calLabel as String) as String {
+                                calLabel as String,
+                                labCfgLabel as String) as String {
         if (!_locked || _suppressed) {
             return "";
+        }
+        if (isLabConfigInvalid()) {
+            return prefix + " " + labCfgLabel;
         }
         if (_calibrating || _score < 0.0f) {
             return prefix + " " + calLabel + " " + calProgressText();
@@ -489,6 +503,9 @@ class WarmupReadiness {
     }
 
     public function colorCode() as Number {
+        if (isLabConfigInvalid()) {
+            return 8;  // LAB CFG -> amber
+        }
         var tier = tierCode();
         if (tier == 1) {
             return 6;  // PRIME -> green
@@ -523,6 +540,9 @@ class WarmupReadiness {
     }
 
     public function accentColor() as Number {
+        if (isLabConfigInvalid()) {
+            return Graphics.COLOR_YELLOW;
+        }
         var tier = tierCode();
         if (tier == 1) {
             return Graphics.COLOR_GREEN;
