@@ -5,6 +5,13 @@ TrueAlpha1 is available on the [Connect IQ Store](https://apps.garmin.com/apps/f
 
 ## Unreleased
 
+## [1.4.0] - 2027-01-02
+
+### Added
+
+- French (`fre`) language support on the data field and Connect IQ Store
+  listings (#43).
+
 ## [1.3.1] - 2026-12-30
 
 ### Fixed
